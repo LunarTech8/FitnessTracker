@@ -5,6 +5,7 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.Ignore;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import com.romanbrunner.apps.fitnesstracker.model.WorkoutUnit;
@@ -17,7 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 
 
-@Entity(tableName = "workoutUnits")
+@Entity(tableName = "workoutUnits", indices = {@Index(value = "date", unique = true)})
 public class WorkoutUnitEntity implements WorkoutUnit
 {
     // --------------------
@@ -27,11 +28,18 @@ public class WorkoutUnitEntity implements WorkoutUnit
     public static final String EXERCISE_NAMES_SEPARATOR = ",";  // Used for internal separation of data for each entry
     public static final String EXERCISE_NAMES_DELIMITER = ";";  // Used for external separation between entries
 
-    @PrimaryKey private Date date;
+    @PrimaryKey(autoGenerate = true) private long id;
+    private Date date;
     @NonNull private String studio = "InitNonNullStudio";
     @NonNull private String name = "InitNonNullName";
     private String description;
     private String exerciseNames;  // Stores exercise names, count and order
+
+    @Override
+    public long getId()
+    {
+        return id;
+    }
 
     @Override
     public Date getDate()
@@ -76,9 +84,15 @@ public class WorkoutUnitEntity implements WorkoutUnit
     }
 
     @Override
+    public void setId(long id)
+    {
+        this.id = id;
+    }
+
+    @Override
     public void setDate(Date date)
     {
-        if (date != null) this.date = date;
+        this.date = date;
     }
 
     @Override
@@ -95,7 +109,7 @@ public class WorkoutUnitEntity implements WorkoutUnit
 
     WorkoutUnitEntity() {}
     @Ignore
-    public WorkoutUnitEntity(@NonNull String studio, @NonNull String name, String description, String exerciseNames, @NonNull Date date)
+    public WorkoutUnitEntity(@NonNull String studio, @NonNull String name, String description, String exerciseNames, Date date)
     {
         this.date = date;
         this.studio = studio;
@@ -113,7 +127,7 @@ public class WorkoutUnitEntity implements WorkoutUnit
         this.exerciseNames = exerciseNames;
     }
     @Ignore
-    public WorkoutUnitEntity(@NonNull WorkoutUnit workoutUnit, @NonNull Date date)
+    public WorkoutUnitEntity(@NonNull WorkoutUnit workoutUnit, Date date)
     {
         this(workoutUnit.getStudio(), workoutUnit.getName(), workoutUnit.getDescription(), workoutUnit.getExerciseNames(), date);
     }
@@ -191,7 +205,8 @@ public class WorkoutUnitEntity implements WorkoutUnit
 
     public static boolean isContentTheSame(WorkoutUnit workoutUnitA, WorkoutUnit workoutUnitB)
     {
-        return workoutUnitA.getDate().compareTo(workoutUnitB.getDate()) == 0
+        return workoutUnitA.getId() == workoutUnitB.getId()
+            && Objects.equals(workoutUnitA.getDate(), workoutUnitB.getDate())
             && Objects.equals(workoutUnitA.getStudio(), workoutUnitB.getStudio())
             && Objects.equals(workoutUnitA.getName(), workoutUnitB.getName())
             && Objects.equals(workoutUnitA.getDescription(), workoutUnitB.getDescription())

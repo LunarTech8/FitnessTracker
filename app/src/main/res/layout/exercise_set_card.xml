@@ -5,7 +5,9 @@
     >
 
     <data>
+        <import type="com.romanbrunner.apps.fitnesstracker.ui.BindingAdapters" />
         <variable name="isEditModeActive" type="boolean" />
+        <variable name="isWeightUnitLbs" type="boolean" />
         <variable name="exerciseSet" type="com.romanbrunner.apps.fitnesstracker.model.ExerciseSet" />
     </data>
 
@@ -76,7 +78,7 @@
                     android:hint="@string/h_emptyHint"
                     android:importantForAutofill="no"
                     android:inputType="numberDecimal"
-                    android:text="@={exerciseSet.weight}"
+                    android:text="@={BindingAdapters.weight2Text(isWeightUnitLbs, exerciseSet.weight, exerciseSet.weight)}"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/exerciseWeightLabel"
                     app:layout_constraintTop_toTopOf="parent"

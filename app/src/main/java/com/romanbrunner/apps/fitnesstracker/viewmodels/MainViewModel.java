@@ -11,12 +11,12 @@ import androidx.lifecycle.MediatorLiveData;
 
 import com.romanbrunner.apps.fitnesstracker.BasicApp;
 import com.romanbrunner.apps.fitnesstracker.DataRepository;
+import com.romanbrunner.apps.fitnesstracker.R;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseInfoEntity;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseSetEntity;
 import com.romanbrunner.apps.fitnesstracker.database.WorkoutUnitEntity;
 import com.romanbrunner.apps.fitnesstracker.ui.MainActivity;
 
-import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -71,7 +71,7 @@ public class MainViewModel extends AndroidViewModel
             Log.i("printWorkoutUnitsData", headerMessage);
             for (WorkoutUnitEntity workout : workoutUnits)
             {
-                Log.i("printWorkoutUnitsData", "WorkoutUnit -> Date: " + SimpleDateFormat.getDateTimeInstance().format(workout.getDate()) + ", ");
+                Log.i("printWorkoutUnitsData", "WorkoutUnit -> Date: " + workout.getDate() + ", ");
                 Log.i("printWorkoutUnitsData", "Studio: " + workout.getStudio() + ", ");
                 Log.i("printWorkoutUnitsData", "Name: " + workout.getName() + ", ");
                 Log.i("printWorkoutUnitsData", "Description: " + workout.getDescription() + ", ");
@@ -93,7 +93,7 @@ public class MainViewModel extends AndroidViewModel
             {
 
                 Log.i("printExerciseSetsData", "ExerciseSet -> Id: " + exercise.getId() + ", ");
-                Log.i("printExerciseSetsData", "WorkoutDate: " + SimpleDateFormat.getDateTimeInstance().format(exercise.getWorkoutUnitDate()) + ", ");
+                Log.i("printExerciseSetsData", "Workout unit ID: " + exercise.getWorkoutUnitId() + ", ");
                 Log.i("printExerciseSetsData", "ExerciseInfoName: " + exercise.getExerciseInfoName() + ", ");
                 Log.i("printExerciseSetsData", "Repeats: " + exercise.getRepeats() + ", ");
                 Log.i("printExerciseSetsData", "Weight: " + exercise.getWeight() + ", ");
@@ -162,6 +162,11 @@ public class MainViewModel extends AndroidViewModel
     public LiveData<List<WorkoutUnitEntity>> getAllWorkoutUnits()
     {
         return repository.getAllWorkoutUnits();
+    }
+
+    public LiveData<List<WorkoutUnitEntity>> getAllDatedWorkoutUnits()
+    {
+        return repository.getAllDatedWorkoutUnits();
     }
     public LiveData<List<WorkoutUnitEntity>> getAllWorkoutUnits(String studio)
     {

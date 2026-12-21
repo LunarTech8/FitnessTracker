@@ -4,4 +4,6 @@
     <color name="colorPrimaryDark">#001E69</color>
     <color name="colorAccent">#1C9E18</color>
     <color name="colorButtonDarkText">#000000</color>
+    <color name="colorExerciseNameText">#0046DF</color>
+    <color name="colorEditModeNameText">@android:color/primary_text_light</color>
 </resources>

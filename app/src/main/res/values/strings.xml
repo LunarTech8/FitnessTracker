@@ -14,6 +14,9 @@
     <string name="t_lastWorkoutDateText">Last workout unit: %1$s</string>
 
     <string name="t_themeButton">Switch theme</string>
+    <string name="t_weightUnitButton">Switch weight unit (%1$s)</string>
+    <string name="t_weightUnitKilograms">kg</string>
+    <string name="t_weightUnitPounds">lbs</string>
     <string name="t_debugPrintLogButton">Print debug log</string>
     <string name="t_debugNextLogModeButton">Next debug log mode</string>
     <string name="t_debugRemoveWorkoutUnitsButton">Remove all workout units</string>
@@ -32,4 +35,12 @@
     <string name="t_moveUpButton">&#8679;</string>
     <string name="t_moveDownButton">&#8681;</string>
     <string name="t_exerciseAddSetButton">Add new set</string>
+    <string name="t_exerciseAddPictureButton">+</string>
+    <string name="t_removePictureDialogTitle">Remove picture</string>
+    <string name="t_removePictureDialogMessage">Do you really want to remove this picture from the exercise?</string>
+    <string name="d_exercisePicture">Exercise picture</string>
+    <string name="d_exercisePicturesToggle">Show or hide exercise pictures</string>
+
+    <string name="e_pictureLoadFailed">Could not load exercise picture %1$s</string>
+    <string name="e_pictureImportFailed">Could not import exercise picture %1$s</string>
 </resources>

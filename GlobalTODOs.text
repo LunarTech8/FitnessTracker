@@ -20,9 +20,7 @@ Work status:
 // Worklog:
 // -------------
 
-!!- Have a button to change between lbs and kg
-!!- Refactor the name labels for current studio and workout to better distinguish from the exercise name labels (maybe bold font)
-!- Maybe instead of replacing the entries can be updated via database.<...>Dao().update in replaceCurrentWorkoutUnit
+!!- Implement database export/import to json file
 
 
 // -------------

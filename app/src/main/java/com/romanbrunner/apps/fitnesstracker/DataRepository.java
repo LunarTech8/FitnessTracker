@@ -66,7 +66,7 @@ public class DataRepository
                 final WorkoutUnitEntity newWorkoutUnit = new WorkoutUnitEntity(oldWorkoutUnit, newWorkoutDate);
                 for (ExerciseSetEntity exercise : oldExerciseSets)
                 {
-                    newExercises.add(new ExerciseSetEntity(exercise, newWorkoutDate));
+                    newExercises.add(new ExerciseSetEntity(exercise, newWorkoutUnit.getId()));
                 }
                 replaceCurrentWorkoutUnit(oldWorkoutUnit, newWorkoutUnit, newExercises);
             });
@@ -82,13 +82,24 @@ public class DataRepository
             return;
         }
 
-        // Delete current entries and insert new entries:
+        // Update current entries or replace them by new entries:
         executor.execute(() ->
         {
-            /* Delete and insert is used instead of update to make sure that all associated old exercises are removed and new exercises are added correctly. */
             database.runInTransaction(() -> {
-                database.workoutUnitDao().delete(currentWorkoutUnit);
-                database.workoutUnitDao().insert(newWorkoutUnit);
+                if (currentWorkoutUnit.getDate() == null)
+                {
+                    newWorkoutUnit.setId(database.workoutUnitDao().insert(newWorkoutUnit));
+                }
+                else
+                {
+                    newWorkoutUnit.setId(currentWorkoutUnit.getId());
+                    database.workoutUnitDao().update(newWorkoutUnit);
+                    database.exerciseSetDao().deleteByWorkoutUnitId(currentWorkoutUnit.getId());
+                }
+                for (ExerciseSetEntity exercise : newExercises)
+                {
+                    exercise.setWorkoutUnitId(newWorkoutUnit.getId());
+                }
                 database.exerciseSetDao().insert(newExercises);
             });
             /* Update the observable after database operations complete to prevent race conditions where UI tries to load exercise sets before they're properly stored. */
@@ -183,6 +194,11 @@ public class DataRepository
     {
         return database.workoutUnitDao().loadAll();
     }
+
+    public LiveData<List<WorkoutUnitEntity>> getAllDatedWorkoutUnits()
+    {
+        return database.workoutUnitDao().loadAllDated();
+    }
     public LiveData<List<WorkoutUnitEntity>> getAllWorkoutUnits(String studio)
     {
         return database.workoutUnitDao().loadAllByStudio(studio);
@@ -194,7 +210,7 @@ public class DataRepository
 
     public LiveData<List<ExerciseSetEntity>> getExerciseSets(WorkoutUnitEntity workoutUnit)
     {
-        return database.exerciseSetDao().loadByWorkoutUnitDate(workoutUnit.getDate());
+        return database.exerciseSetDao().loadByWorkoutUnitId(workoutUnit.getId());
     }
 
     public LiveData<List<ExerciseSetEntity>> getAllExerciseSets()
@@ -261,11 +277,15 @@ public class DataRepository
     {
         executor.execute(() ->
         {
-            /* Delete and insert is used instead of update to make sure that all associated old exercises are removed and new exercises are added correctly. */
             database.runInTransaction(() -> {
-                database.workoutUnitDao().delete(workoutUnit);
-                database.workoutUnitDao().insert(workoutUnit);
+                database.workoutUnitDao().update(workoutUnit);
+                database.exerciseSetDao().deleteByWorkoutUnitId(workoutUnit.getId());
+                for (ExerciseSetEntity exerciseSet : exerciseSets)
+                {
+                    exerciseSet.setWorkoutUnitId(workoutUnit.getId());
+                }
                 database.exerciseSetDao().insert(exerciseSets);
+                storeWorkoutTemplate(workoutUnit, exerciseSets);
             });
         });
     }
@@ -280,11 +300,15 @@ public class DataRepository
         // Update current entries:
         executor.execute(() ->
         {
-            /* Delete and insert is used instead of update to make sure that all associated old exercises are removed and new exercises are added correctly. */
             database.runInTransaction(() -> {
-                database.workoutUnitDao().delete(oldWorkoutUnit);
-                database.workoutUnitDao().insert(oldWorkoutUnit);
+                database.workoutUnitDao().update(oldWorkoutUnit);
+                database.exerciseSetDao().deleteByWorkoutUnitId(oldWorkoutUnit.getId());
+                for (ExerciseSetEntity exerciseSet : oldExerciseSets)
+                {
+                    exerciseSet.setWorkoutUnitId(oldWorkoutUnit.getId());
+                }
                 database.exerciseSetDao().insert(oldExerciseSets);
+                storeWorkoutTemplate(oldWorkoutUnit, oldExerciseSets);
                 // Replace template exercise sets for each non-default exercise:
                 var groupedSets = oldExerciseSets.stream()
                     .filter(set -> !set.getExerciseInfoName().startsWith(ExerciseInfoEntity.NEW_EXERCISE_NAME_PREFIX))
@@ -303,16 +327,15 @@ public class DataRepository
         // Clone new entries:
         final WorkoutUnitEntity newWorkoutUnit = new WorkoutUnitEntity(oldWorkoutUnit);
         final List<ExerciseSetEntity> newExercises = new ArrayList<>(oldExerciseSets.size());
-        final Date newWorkoutDate = newWorkoutUnit.getDate();
-        for (ExerciseSetEntity exercise : oldExerciseSets)
-        {
-            newExercises.add(new ExerciseSetEntity(exercise, newWorkoutDate));
-        }
         // Insert new entries:
         executor.execute(() ->
         {
             database.runInTransaction(() -> {
-                database.workoutUnitDao().insert(newWorkoutUnit);
+                newWorkoutUnit.setId(database.workoutUnitDao().insert(newWorkoutUnit));
+                for (ExerciseSetEntity exercise : oldExerciseSets)
+                {
+                    newExercises.add(new ExerciseSetEntity(exercise, newWorkoutUnit.getId()));
+                }
                 database.exerciseSetDao().insert(newExercises);
             });
             observableWorkoutUnit.postValue(newWorkoutUnit);
@@ -328,7 +351,7 @@ public class DataRepository
             final WorkoutUnitEntity newWorkoutUnit = new WorkoutUnitEntity(baseWorkoutUnit, workoutDate);
 
             /* Ensure we're getting exercise sets from the newest workout unit. */
-            /* The baseWorkoutUnit should already be the newest, but we explicitly get its exercise sets using its original date to ensure we get the most recent saved state. */
+            /* The baseWorkoutUnit should already be the newest, but we explicitly get its exercise sets using its original ID to ensure we get the most recent saved state. */
             DataRepository.executeOnceForLiveData(getExerciseSets(baseWorkoutUnit), oldExerciseSets ->
             {
                 assert oldExerciseSets != null : "object cannot be null";
@@ -336,11 +359,41 @@ public class DataRepository
                 final List<ExerciseSetEntity> newExercises = new ArrayList<>();
                 for (ExerciseSetEntity exercise : oldExerciseSets)
                 {
-                    newExercises.add(new ExerciseSetEntity(exercise, workoutDate));
+                    newExercises.add(new ExerciseSetEntity(exercise, newWorkoutUnit.getId()));
                 }
-                // Replace the current workout data with the new workout configuration
+                // Replace the current workout data with the new workout configuration:
                 replaceCurrentWorkoutUnit(currentWorkoutUnit, newWorkoutUnit, newExercises);
             });
         });
+    }
+
+    private void storeWorkoutTemplate(WorkoutUnitEntity workoutUnit, List<ExerciseSetEntity> exerciseSets)
+    {
+        final var workoutUnitDao = database.workoutUnitDao();
+        // Find the reusable template for this studio and workout:
+        WorkoutUnitEntity template = workoutUnitDao.loadTemplateSync(workoutUnit.getStudio(), workoutUnit.getName());
+        if (template == null)
+        {
+            template = new WorkoutUnitEntity(workoutUnit, null);
+            template.setId(workoutUnitDao.insert(template));
+        }
+        else
+        {
+            // Refresh its metadata and clear the previous set rows:
+            template.setDescription(workoutUnit.getDescription());
+            template.setExerciseNames(workoutUnit.getExerciseNames());
+            workoutUnitDao.update(template);
+            database.exerciseSetDao().deleteByWorkoutUnitId(template.getId());
+        }
+        // Copy the supplied sets as unfinished reusable template rows:
+        final List<ExerciseSetEntity> templateExerciseSets = new ArrayList<>(exerciseSets.size());
+        for (ExerciseSetEntity exerciseSet : exerciseSets)
+        {
+            templateExerciseSets.add(new ExerciseSetEntity(exerciseSet, template.getId()));
+        }
+        if (!templateExerciseSets.isEmpty())
+        {
+            database.exerciseSetDao().insert(templateExerciseSets);
+        }
     }
 }

@@ -6,6 +6,7 @@ import android.widget.TextView;
 
 import androidx.databinding.BindingAdapter;
 import androidx.databinding.InverseBindingAdapter;
+import androidx.databinding.InverseMethod;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -20,6 +21,9 @@ public class BindingAdapters
     // --------------------
 
     private static final SimpleDateFormat DATETIME_FORMAT = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.GERMANY);
+    private static final float POUNDS_PER_KILOGRAM = 2.20462F;
+    private static final float POUNDS_DISPLAY_STEPS_PER_POUND = 10F;  // Pounds are displayed rounded to one decimal place
+    private static final String TEXT_2_WEIGHT_METHOD_NAME = "text2Weight";
 
 
     // --------------------
@@ -32,29 +36,22 @@ public class BindingAdapters
         view.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
-    @BindingAdapter("android:text")
-    public static void setFloat(TextView view, float value)
+    /* Converts a stored weight (kg) into its displayed text, storedWeight is only needed by the inverse method which requires matching parameters. */
+    @InverseMethod(TEXT_2_WEIGHT_METHOD_NAME)
+    public static String weight2Text(boolean isWeightUnitLbs, float storedWeight, float weight)
     {
-        if (Float.isNaN(value))
-        {
-            return;
-        }
-        view.setText(String.valueOf(value));
+        return String.valueOf(isWeightUnitLbs ? Math.round(weight * POUNDS_PER_KILOGRAM * POUNDS_DISPLAY_STEPS_PER_POUND) / POUNDS_DISPLAY_STEPS_PER_POUND : weight);
     }
 
-    @InverseBindingAdapter(attribute = "android:text")
-    public static float getFloat(TextView view)
+    public static float text2Weight(boolean isWeightUnitLbs, float storedWeight, String text)
     {
-        String num = view.getText().toString();
-        if(num.isEmpty())
-        {
-            return 0.0F;
-        }
+        if (text.equals(weight2Text(isWeightUnitLbs, storedWeight, storedWeight))) { return storedWeight; }  // Unedited text keeps the exact stored weight instead of its rounded display value
         try
         {
-            return Float.parseFloat(num);
+            final float weight = Float.parseFloat(text);
+            return isWeightUnitLbs ? weight / POUNDS_PER_KILOGRAM : weight;
         }
-        catch (NumberFormatException e)
+        catch (NumberFormatException exception)
         {
             return 0.0F;
         }

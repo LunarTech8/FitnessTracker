@@ -1,5 +1,8 @@
 package com.romanbrunner.apps.fitnesstracker.ui;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,7 +18,12 @@ import com.romanbrunner.apps.fitnesstracker.database.ExerciseInfoEntity;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseSetEntity;
 import com.romanbrunner.apps.fitnesstracker.database.WorkoutUnitEntity;
 import com.romanbrunner.apps.fitnesstracker.databinding.ExerciseCardBinding;
+import com.romanbrunner.apps.fitnesstracker.databinding.ExercisePictureCardBinding;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -33,12 +41,32 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
     // Functional code
     // --------------------
 
-    private static Map<String, List<ExerciseSetEntity>> exerciseInfo2SetsMap;
+    private Map<String, List<ExerciseSetEntity>> exerciseInfo2SetsMap;
     private final ExerciseSetAdapter.CallbackStatus exerciseStatusCb;
     private final ExerciseSetAdapter.CallbackFocus editTextFocusCb;
+    private final CallbackStoreInfo storeInfoCallback;
+    private final CallbackPictureAdd pictureAddCallback;
+    private final CallbackPictureRemove pictureRemoveCallback;
     private List<ExerciseInfoEntity> exerciseInfo;
     private List<ExerciseSetAdapter> adapters;
     private final Set<String> manuallyExpandedExercises = new HashSet<>();
+    private final Set<String> pictureExpandedExercises = new HashSet<>();
+    private final Set<String> remarksExpandedExercises = new HashSet<>();
+
+    interface CallbackPictureAdd
+    {
+        void add(ExerciseInfoEntity exerciseInfo);
+    }
+
+    interface CallbackStoreInfo
+    {
+        void store(ExerciseInfoEntity exerciseInfo);
+    }
+
+    interface CallbackPictureRemove
+    {
+        void remove(ExerciseInfoEntity exerciseInfo, String pictureName);
+    }
 
     static class ExerciseInfoViewHolder extends RecyclerView.ViewHolder
     {
@@ -70,13 +98,21 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
             binding.addSetButton.setOnClickListener((View view) ->
             {
                 final String exerciseInfoName = binding.getExerciseInfo().getName();
-                final List<ExerciseSetEntity> exerciseSets = exerciseInfo2SetsMap.get(exerciseInfoName);
+                final List<ExerciseSetEntity> exerciseSets = exerciseInfoAdapter.exerciseInfo2SetsMap.get(exerciseInfoName);
                 assert exerciseSets != null : "object cannot be null";
                 final ExerciseSetEntity lastExerciseSet = exerciseSets.get(exerciseSets.size() - 1);
-                exerciseSets.add(new ExerciseSetEntity(lastExerciseSet.getWorkoutUnitDate(), exerciseInfoName, lastExerciseSet.getRepeats(), lastExerciseSet.getWeight()));
-                exerciseInfo2SetsMap.put(exerciseInfoName, exerciseSets);
+                exerciseSets.add(new ExerciseSetEntity(lastExerciseSet.getWorkoutUnitId(), exerciseInfoName, lastExerciseSet.getRepeats(), lastExerciseSet.getWeight()));
+                exerciseInfoAdapter.exerciseInfo2SetsMap.put(exerciseInfoName, exerciseSets);
                 exerciseInfoAdapter.notifyItemChanged(getAdapterPosition());
             });
+            binding.picturesToggleButton.setOnClickListener((View view) -> exerciseInfoAdapter.toggleExpansion(exerciseInfoAdapter.pictureExpandedExercises, binding.getExerciseInfo().getName(), getAdapterPosition()));
+            binding.exerciseRemarksLabel.setOnClickListener((View view) ->
+            {
+                final String exerciseInfoName = binding.getExerciseInfo().getName();
+                if (!exerciseInfoAdapter.remarksExpandedExercises.remove(exerciseInfoName)) { exerciseInfoAdapter.remarksExpandedExercises.add(exerciseInfoName); }
+                binding.exerciseRemarksField.setSingleLine(!exerciseInfoAdapter.remarksExpandedExercises.contains(exerciseInfoName));
+            });
+            binding.addPictureButton.setOnClickListener((View view) -> exerciseInfoAdapter.pictureAddCallback.add((ExerciseInfoEntity)binding.getExerciseInfo()));
             binding.exerciseNameField.setOnFocusChangeListener((view, hasFocus) ->
             {
                 if (hasFocus)
@@ -88,40 +124,96 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
                 {
                     // Adjust name when tapping out of name field:
                     final String newExerciseInfoName = binding.getExerciseInfo().getName();
-                    final List<ExerciseSetEntity> exerciseSets = exerciseInfo2SetsMap.get(oldExerciseInfoName);
+                    final List<ExerciseSetEntity> exerciseSets = exerciseInfoAdapter.exerciseInfo2SetsMap.get(oldExerciseInfoName);
                     if (exerciseSets != null)
                     {
                         // Remove old data:
-                        exerciseInfo2SetsMap.remove(oldExerciseInfoName);
+                        exerciseInfoAdapter.exerciseInfo2SetsMap.remove(oldExerciseInfoName);
                         // Adjust exercise info name of linked exercise sets:
                         for (ExerciseSetEntity exerciseSet : exerciseSets)
                         {
                             exerciseSet.setExerciseInfoName(newExerciseInfoName);
                         }
                         // Merge exercise sets list if new exercise info name already existed:
-                        final List<ExerciseSetEntity> exerciseSetsWithNewName = exerciseInfo2SetsMap.getOrDefault(newExerciseInfoName, null);
+                        final List<ExerciseSetEntity> exerciseSetsWithNewName = exerciseInfoAdapter.exerciseInfo2SetsMap.getOrDefault(newExerciseInfoName, null);
                         if (exerciseSetsWithNewName != null)
                         {
                             exerciseSets.addAll(exerciseSetsWithNewName);
                         }
                         // Add adjusted data:
-                        exerciseInfo2SetsMap.put(newExerciseInfoName, exerciseSets);
+                        exerciseInfoAdapter.exerciseInfo2SetsMap.put(newExerciseInfoName, exerciseSets);
                     }
                     oldExerciseInfoName = null;
                 }
                 exerciseInfoAdapter.editTextFocusCb.set(view, hasFocus);
             });
-            binding.exerciseRemarksField.setOnFocusChangeListener(exerciseInfoAdapter.editTextFocusCb::set);
+            binding.exerciseRemarksField.setOnFocusChangeListener((View view, boolean hasFocus) ->
+            {
+                if (!hasFocus) { exerciseInfoAdapter.storeInfoCallback.store((ExerciseInfoEntity)binding.getExerciseInfo()); }
+                exerciseInfoAdapter.editTextFocusCb.set(view, hasFocus);
+            });
             binding.exerciseTokenField.setOnFocusChangeListener(exerciseInfoAdapter.editTextFocusCb::set);
         }
     }
 
-    ExerciseInfoAdapter(ExerciseSetAdapter.CallbackStatus exerciseStatusCb, ExerciseSetAdapter.CallbackFocus editTextFocusCb)
+    ExerciseInfoAdapter(ExerciseSetAdapter.CallbackStatus exerciseStatusCb, ExerciseSetAdapter.CallbackFocus editTextFocusCb, CallbackStoreInfo storeInfoCallback, CallbackPictureAdd pictureAddCallback, CallbackPictureRemove pictureRemoveCallback)
     {
         this.exerciseStatusCb = exerciseStatusCb;
         this.editTextFocusCb = editTextFocusCb;
+        this.storeInfoCallback = storeInfoCallback;
+        this.pictureAddCallback = pictureAddCallback;
+        this.pictureRemoveCallback = pictureRemoveCallback;
         exerciseInfo = null;
         adapters = null;
+    }
+
+    private static Bitmap loadPicture(final Context context, final String pictureName)
+    {
+        final String logTag = "loadPicture";
+        final File pictureFile = ExerciseInfoEntity.pictureName2File(context.getFilesDir(), pictureName);
+        try (InputStream input = pictureFile.exists() ? new FileInputStream(pictureFile) : context.getAssets().open(ExerciseInfoEntity.PICTURES_DIRECTORY + File.separator + pictureName))
+        {
+            return BitmapFactory.decodeStream(input);
+        }
+        catch (IOException exception)
+        {
+            Log.e(logTag, context.getString(R.string.e_pictureLoadFailed, pictureName), exception);
+            return null;
+        }
+    }
+
+    private void toggleExpansion(final Set<String> expandedExercises, final String exerciseInfoName, final int exerciseInfoPosition)
+    {
+        if (!expandedExercises.remove(exerciseInfoName)) { expandedExercises.add(exerciseInfoName); }
+        notifyItemChanged(exerciseInfoPosition);
+    }
+
+    private void bindPictures(final ExerciseCardBinding binding, @NonNull final ExerciseInfoEntity targetExerciseInfo, final boolean isPicturesExpanded)
+    {
+        final Context context = binding.getRoot().getContext();
+        binding.picturesTable.removeAllViews();
+        if (!isPicturesExpanded) { return; }  // Pictures are only loaded while their table is shown
+        for (String pictureName : ExerciseInfoEntity.pictures2List(targetExerciseInfo.getPictures()))
+        {
+            final ExercisePictureCardBinding pictureBinding = DataBindingUtil.inflate(LayoutInflater.from(context), R.layout.exercise_picture_card, binding.picturesTable, true);
+            pictureBinding.exercisePicture.setImageBitmap(loadPicture(context, pictureName));
+            if (MainActivity.isEditModeActive)
+            {
+                pictureBinding.exercisePicture.setOnLongClickListener((View view) -> { pictureRemoveCallback.remove(targetExerciseInfo, pictureName); return true; });
+            }
+        }
+    }
+
+    void addPicture(@NonNull final ExerciseInfoEntity targetExerciseInfo, @NonNull final String pictureName)
+    {
+        targetExerciseInfo.addPicture(pictureName);
+        notifyItemChanged(exerciseInfo.indexOf(targetExerciseInfo));
+    }
+
+    void removePicture(@NonNull final ExerciseInfoEntity targetExerciseInfo, @NonNull final String pictureName)
+    {
+        targetExerciseInfo.removePicture(pictureName);
+        notifyItemChanged(exerciseInfo.indexOf(targetExerciseInfo));
     }
 
     private void removeExerciseSet(@NonNull final ExerciseInfoEntity targetExerciseInfo, final int exerciseSetPosition)
@@ -287,10 +379,13 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
         ExerciseInfoEntity exerciseInfoEntity = this.exerciseInfo.get(position);
         final boolean isFinished = isExerciseFinishedAtPosition(position);
         final boolean isCollapsed = isFinished && !manuallyExpandedExercises.contains(exerciseInfoEntity.getName());
+        final boolean isPicturesExpanded = pictureExpandedExercises.contains(exerciseInfoEntity.getName());
         exerciseInfoViewHolder.binding.setExerciseInfo(exerciseInfoEntity);
         exerciseInfoViewHolder.binding.setIsEditModeActive(MainActivity.isEditModeActive);
         exerciseInfoViewHolder.binding.setIsDone(isFinished);
         exerciseInfoViewHolder.binding.setIsHidden(isCollapsed);
+        exerciseInfoViewHolder.binding.setIsPicturesExpanded(isPicturesExpanded);
+        bindPictures(exerciseInfoViewHolder.binding, exerciseInfoEntity, isPicturesExpanded);
         exerciseInfoViewHolder.binding.exerciseNameField.setFocusable(MainActivity.isEditModeActive);
         exerciseInfoViewHolder.binding.exerciseNameField.setEnabled(MainActivity.isEditModeActive || isFinished);
         exerciseInfoViewHolder.binding.exerciseNameField.setFocusableInTouchMode(MainActivity.isEditModeActive);
@@ -310,6 +405,7 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
             notifyItemChanged(exerciseInfoViewHolder.getAdapterPosition());
         });
         exerciseInfoViewHolder.binding.executePendingBindings();
+        exerciseInfoViewHolder.binding.exerciseRemarksField.setSingleLine(!remarksExpandedExercises.contains(exerciseInfoEntity.getName()));
 
         // Adjust adapter for exercise sets of targeted exercise info:
         ExerciseSetAdapter adapter = adapters.get(position);

@@ -16,12 +16,12 @@ import java.util.Objects;
 @Entity(tableName = "exerciseSets",
         foreignKeys =
         {
-            @ForeignKey(entity = WorkoutUnitEntity.class, parentColumns = "date", childColumns = "workoutUnitDate", onDelete = ForeignKey.CASCADE),
+            @ForeignKey(entity = WorkoutUnitEntity.class, parentColumns = "id", childColumns = "workoutUnitId", onDelete = ForeignKey.CASCADE),
             @ForeignKey(entity = ExerciseInfoEntity.class, parentColumns = "name", childColumns = "exerciseInfoName", onDelete = ForeignKey.RESTRICT)
         },
         indices =
         {
-            @Index(value = "workoutUnitDate"),
+            @Index(value = "workoutUnitId"),
             @Index(value = "exerciseInfoName")
         })
 public class ExerciseSetEntity implements ExerciseSet
@@ -31,7 +31,7 @@ public class ExerciseSetEntity implements ExerciseSet
     // --------------------
 
     @PrimaryKey(autoGenerate = true) private int id;
-    private Date workoutUnitDate;
+    private Long workoutUnitId;
     private String exerciseInfoName;
     private int repeats;
     private float weight;
@@ -44,9 +44,9 @@ public class ExerciseSetEntity implements ExerciseSet
     }
 
     @Override
-    public Date getWorkoutUnitDate()
+    public Long getWorkoutUnitId()
     {
-        return workoutUnitDate;
+        return workoutUnitId;
     }
 
     @Override
@@ -80,9 +80,9 @@ public class ExerciseSetEntity implements ExerciseSet
     }
 
     @Override
-    public void setWorkoutUnitDate(Date workoutUnitDate)
+    public void setWorkoutUnitId(Long workoutUnitId)
     {
-        this.workoutUnitDate = workoutUnitDate;
+        this.workoutUnitId = workoutUnitId;
     }
 
     @Override
@@ -111,18 +111,23 @@ public class ExerciseSetEntity implements ExerciseSet
 
     ExerciseSetEntity() {}
     @Ignore
-    public ExerciseSetEntity(Date workoutUnitDate, String exerciseInfoName, int repeats, float weight)
+    public ExerciseSetEntity(Long workoutUnitId, String exerciseInfoName, int repeats, float weight)
     {
-        this.workoutUnitDate = workoutUnitDate;
+        this.workoutUnitId = workoutUnitId;
         this.exerciseInfoName = exerciseInfoName;
         this.repeats = repeats;
         this.weight = weight;
         done = false;
     }
     @Ignore
-    public ExerciseSetEntity(ExerciseSet exerciseSet, Date workoutUnitDate)
+    public ExerciseSetEntity(String exerciseInfoName, int repeats, float weight)
     {
-        this(workoutUnitDate, exerciseSet.getExerciseInfoName(), exerciseSet.getRepeats(), exerciseSet.getWeight());
+        this(null, exerciseInfoName, repeats, weight);
+    }
+    @Ignore
+    public ExerciseSetEntity(ExerciseSet exerciseSet, Long workoutUnitId)
+    {
+        this(workoutUnitId, exerciseSet.getExerciseInfoName(), exerciseSet.getRepeats(), exerciseSet.getWeight());
     }
 
     public static boolean isContentTheSame(ExerciseSet exerciseSetA, ExerciseSet exerciseSetB)
@@ -131,7 +136,7 @@ public class ExerciseSetEntity implements ExerciseSet
             && exerciseSetA.isDone() == exerciseSetB.isDone()
             && exerciseSetA.getRepeats() == exerciseSetB.getRepeats()
             && Float.compare(exerciseSetA.getWeight(), exerciseSetB.getWeight()) == 0
-            && exerciseSetA.getWorkoutUnitDate().compareTo(exerciseSetB.getWorkoutUnitDate()) == 0
+            && Objects.equals(exerciseSetA.getWorkoutUnitId(), exerciseSetB.getWorkoutUnitId())
             && Objects.equals(exerciseSetA.getExerciseInfoName(), exerciseSetB.getExerciseInfoName());
     }
     public static boolean isContentTheSame(List<ExerciseSetEntity> exerciseSetListA, List<ExerciseSetEntity> exerciseSetListB)

@@ -14,7 +14,6 @@ import androidx.room.Query;
 import androidx.room.Transaction;
 import androidx.room.Update;
 
-import java.util.Date;
 import java.util.List;
 
 
@@ -28,17 +27,20 @@ public interface ExerciseSetDao
     @Query("SELECT * FROM exerciseSets")
     LiveData<List<ExerciseSetEntity>> loadAll();
 
-    @Query("SELECT * FROM exerciseSets WHERE workoutUnitDate = :searchWorkoutUnitDate")
-    LiveData<List<ExerciseSetEntity>> loadByWorkoutUnitDate(Date searchWorkoutUnitDate);
+    @Query("SELECT * FROM exerciseSets WHERE workoutUnitId = :workoutUnitId")
+    LiveData<List<ExerciseSetEntity>> loadByWorkoutUnitId(long workoutUnitId);
 
-    @Query("SELECT * FROM exerciseSets WHERE exerciseInfoName = :exerciseInfoName AND workoutUnitDate IS NULL")
+    @Query("SELECT * FROM exerciseSets WHERE exerciseInfoName = :exerciseInfoName AND workoutUnitId IS NULL")
     LiveData<List<ExerciseSetEntity>> loadTemplateByExerciseInfoName(String exerciseInfoName);
 
-    @Query("DELETE FROM exerciseSets WHERE exerciseInfoName = :exerciseInfoName AND workoutUnitDate IS NULL")
+    @Query("DELETE FROM exerciseSets WHERE exerciseInfoName = :exerciseInfoName AND workoutUnitId IS NULL")
     void deleteTemplateByExerciseInfoName(String exerciseInfoName);
 
     @Query("DELETE FROM exerciseSets WHERE exerciseInfoName = :exerciseInfoName")
     void deleteByExerciseInfoName(String exerciseInfoName);
+
+    @Query("DELETE FROM exerciseSets WHERE workoutUnitId = :workoutUnitId")
+    void deleteByWorkoutUnitId(long workoutUnitId);
 
     @Transaction
     default void replaceTemplateByExerciseInfoName(String exerciseInfoName, List<ExerciseSetEntity> newTemplates)

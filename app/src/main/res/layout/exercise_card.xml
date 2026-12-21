@@ -8,6 +8,7 @@
         <variable name="isEditModeActive" type="boolean" />
         <variable name="isDone" type="boolean" />
         <variable name="isHidden" type="boolean" />
+        <variable name="isPicturesExpanded" type="boolean" />
         <variable name="exerciseInfo" type="com.romanbrunner.apps.fitnesstracker.model.ExerciseInfo" />
     </data>
 
@@ -34,6 +35,19 @@
                 android:orientation="horizontal"
                 >
 
+                <ImageButton
+                    android:id="@+id/picturesToggleButton"
+                    android:layout_width="@dimen/button_size"
+                    android:layout_height="@dimen/button_size"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/d_exercisePicturesToggle"
+                    android:src="@drawable/icon_picture"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:visibleGone="@{isEditModeActive || !isHidden}"
+                    />
+
                 <EditText
                     android:id="@+id/exerciseNameField"
                     android:layout_width="0dp"
@@ -43,9 +57,9 @@
                     android:hint="@string/h_exerciseName"
                     android:inputType="textCapWords|textNoSuggestions"
                     android:text="@={exerciseInfo.name}"
-                    android:textColor="@{!isEditModeActive &amp;&amp; isDone ? @color/colorAccent : @android:color/primary_text_light}"
+                    android:textColor="@{isEditModeActive ? @color/colorEditModeNameText : isDone ? @color/colorAccent : @color/colorExerciseNameText}"
                     app:layout_constraintEnd_toStartOf="@+id/exerciseTokenField"
-                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintStart_toEndOf="@+id/picturesToggleButton"
                     app:layout_constraintTop_toTopOf="parent"
                     />
 
@@ -62,6 +76,30 @@
                     />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <LinearLayout
+                android:id="@+id/picturesBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:visibleGone="@{isPicturesExpanded &amp;&amp; (isEditModeActive || !isHidden)}"
+                >
+
+                <TableLayout
+                    android:id="@+id/picturesTable"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    />
+
+                <Button
+                    android:id="@+id/addPictureButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/t_exerciseAddPictureButton"
+                    app:visibleGone="@{isEditModeActive}"
+                    />
+
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/noteRow"

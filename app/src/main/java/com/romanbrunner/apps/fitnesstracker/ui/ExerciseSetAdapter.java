@@ -119,6 +119,7 @@ public class ExerciseSetAdapter extends RecyclerView.Adapter<ExerciseSetAdapter.
         // Adjust changeable values of the view fields by the current exercises list:
         exerciseSetViewHolder.binding.setExerciseSet(exerciseSets.get(position));
         exerciseSetViewHolder.binding.setIsEditModeActive(MainActivity.isEditModeActive);
+        exerciseSetViewHolder.binding.setIsWeightUnitLbs(MainActivity.isWeightUnitLbs);
         exerciseSetViewHolder.binding.executePendingBindings();
     }
 

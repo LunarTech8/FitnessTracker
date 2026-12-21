@@ -7,6 +7,10 @@ import androidx.room.PrimaryKey;
 
 import com.romanbrunner.apps.fitnesstracker.model.ExerciseInfo;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 
@@ -18,6 +22,8 @@ public class ExerciseInfoEntity implements ExerciseInfo
     // --------------------
 
     public static final String NEW_EXERCISE_NAME_PREFIX = "NewExerciseName";
+    public static final String PICTURES_DIRECTORY = "exercise_pictures";
+    public static final String PICTURES_DELIMITER = ";";
 
 
     // --------------------
@@ -27,6 +33,7 @@ public class ExerciseInfoEntity implements ExerciseInfo
     @PrimaryKey @NonNull private String name = "InitNonNullName";
     private String token;
     private String remarks;
+    private String pictures;
 
     @Override
     public @NonNull String getName()
@@ -47,6 +54,12 @@ public class ExerciseInfoEntity implements ExerciseInfo
     }
 
     @Override
+    public String getPictures()
+    {
+        return pictures;
+    }
+
+    @Override
     public void setName(@NonNull String name)
     {
         this.name = name;
@@ -64,6 +77,12 @@ public class ExerciseInfoEntity implements ExerciseInfo
         this.remarks = remarks;
     }
 
+    @Override
+    public void setPictures(String pictures)
+    {
+        this.pictures = pictures;
+    }
+
     ExerciseInfoEntity() {}
     @Ignore
     public ExerciseInfoEntity(@NonNull String name)
@@ -73,10 +92,35 @@ public class ExerciseInfoEntity implements ExerciseInfo
         remarks = "";
     }
 
+    public void addPicture(String pictureName)
+    {
+        final List<String> pictureList = pictures2List(pictures);
+        pictureList.add(pictureName);
+        pictures = String.join(PICTURES_DELIMITER, pictureList);
+    }
+
+    public void removePicture(String pictureName)
+    {
+        final List<String> pictureList = pictures2List(pictures);
+        pictureList.remove(pictureName);
+        pictures = String.join(PICTURES_DELIMITER, pictureList);
+    }
+
+    public static List<String> pictures2List(final String pictures)
+    {
+        return pictures == null || pictures.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(pictures.split(PICTURES_DELIMITER)));
+    }
+
+    public static File pictureName2File(final File filesDirectory, final String pictureName)
+    {
+        return new File(new File(filesDirectory, PICTURES_DIRECTORY), pictureName);
+    }
+
     public static boolean isContentTheSame(ExerciseInfo exerciseInfoA, ExerciseInfo exerciseInfoB)
     {
         return Objects.equals(exerciseInfoA.getName(), exerciseInfoB.getName())
             && Objects.equals(exerciseInfoA.getToken(), exerciseInfoB.getToken())
-            && Objects.equals(exerciseInfoA.getRemarks(), exerciseInfoB.getRemarks());
+            && Objects.equals(exerciseInfoA.getRemarks(), exerciseInfoB.getRemarks())
+            && Objects.equals(exerciseInfoA.getPictures(), exerciseInfoB.getPictures());
     }
 }

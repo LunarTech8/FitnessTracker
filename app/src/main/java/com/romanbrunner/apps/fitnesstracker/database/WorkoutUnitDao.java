@@ -24,17 +24,20 @@ public interface WorkoutUnitDao
     // Functional code
     // --------------------
 
-    @Query("SELECT * FROM WorkoutUnits ORDER BY date DESC LIMIT 1")
+    @Query("SELECT * FROM WorkoutUnits ORDER BY date DESC, id ASC LIMIT 1")
     LiveData<WorkoutUnitEntity> loadNewest();
 
-    @Query("SELECT * FROM WorkoutUnits WHERE studio = :searchStudio ORDER BY date DESC LIMIT 1")
+    @Query("SELECT * FROM WorkoutUnits WHERE studio = :searchStudio ORDER BY date DESC, id ASC LIMIT 1")
     LiveData<WorkoutUnitEntity> loadNewestByStudio(String searchStudio);
 
-    @Query("SELECT * FROM WorkoutUnits WHERE studio = :searchStudio AND name = :searchName ORDER BY date DESC LIMIT 1")
+    @Query("SELECT * FROM WorkoutUnits WHERE studio = :searchStudio AND name = :searchName ORDER BY date DESC, id ASC LIMIT 1")
     LiveData<WorkoutUnitEntity> loadNewestByStudioAndName(String searchStudio, String searchName);
 
     @Query("SELECT * FROM WorkoutUnits WHERE date < (SELECT MAX(date) FROM WorkoutUnits) ORDER BY date DESC LIMIT 1")
     LiveData<WorkoutUnitEntity> loadLast();
+
+    @Query("SELECT * FROM WorkoutUnits WHERE studio = :studio AND name = :name AND date IS NULL LIMIT 1")
+    WorkoutUnitEntity loadTemplateSync(String studio, String name);
 
     @Query("SELECT * FROM WorkoutUnits WHERE studio = :searchStudio")
     LiveData<List<WorkoutUnitEntity>> loadAllByStudio(String searchStudio);
@@ -45,11 +48,14 @@ public interface WorkoutUnitDao
     @Query("SELECT * FROM WorkoutUnits")
     LiveData<List<WorkoutUnitEntity>> loadAll();
 
+    @Query("SELECT * FROM WorkoutUnits WHERE date IS NOT NULL ORDER BY date ASC")
+    LiveData<List<WorkoutUnitEntity>> loadAllDated();
+
     @Query("SELECT * FROM WorkoutUnits")
     List<WorkoutUnitEntity> loadAllSync();
 
     @Insert
-    void insert(WorkoutUnitEntity... workoutUnits);
+    long insert(WorkoutUnitEntity workoutUnit);
 
     @Update
     void update(WorkoutUnitEntity... workoutUnits);

@@ -4,7 +4,11 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
 import android.graphics.PorterDuff;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +19,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -33,6 +39,9 @@ import com.romanbrunner.apps.fitnesstracker.database.WorkoutUnitEntity;
 import com.romanbrunner.apps.fitnesstracker.databinding.WorkoutScreenBinding;
 import com.romanbrunner.apps.fitnesstracker.viewmodels.MainViewModel;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +50,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -54,7 +65,12 @@ public class MainActivity extends AppCompatActivity
     public final static boolean DEBUG_MODE_ACTIVE = true;
     public final static int DEBUG_LOG_MAX_MODES = 7;
     private final static String PREFS_NAME = "GlobalPreferences";
+    private final static String PREFS_KEY_WEIGHT_UNIT_LBS = "isWeightUnitLbs";
+    private final static String PICTURE_MIME_TYPE = "image/*";
+    private final static String PICTURE_FILE_EXTENSION = ".jpg";
     private final static long LONG_PRESS_DURATION_MS = 5000;
+    private final static int PICTURE_MAX_WIDTH = 1080;
+    private final static int PICTURE_JPEG_QUALITY = 90;
 
 
     // --------------------
@@ -64,6 +80,8 @@ public class MainActivity extends AppCompatActivity
     private ExerciseInfoAdapter adapter;
     private ArrayAdapter<String> studioSpinnerAdapter;
     private ArrayAdapter<String> workoutSpinnerAdapter;
+    private ActivityResultLauncher<String> pictureLauncher;
+    private ExerciseInfoEntity pictureTargetExerciseInfo;
     private WorkoutScreenBinding binding;
     private MainViewModel viewModel;
     private int nextUnfinishedAbovePosition = -1;
@@ -71,6 +89,7 @@ public class MainActivity extends AppCompatActivity
 
     private static int currentThemeId = 0;
     public static boolean isEditModeActive = false;
+    public static boolean isWeightUnitLbs = false;  // Weights are always stored in kg, only their display is converted
     public static int debugLogMode = 7;
 
     private static int determineNamePostfixCounter(List<ExerciseInfoEntity> exerciseInfoList, String exerciseName)
@@ -92,6 +111,11 @@ public class MainActivity extends AppCompatActivity
         viewModel.finishWorkout((WorkoutUnitEntity)binding.getWorkoutUnit(), orderedExerciseSets);
     }
 
+    private void storeExerciseInfo(ExerciseInfoEntity exerciseInfo)
+    {
+        viewModel.storeExerciseInfo(Collections.singletonList(exerciseInfo));
+    }
+
     private void showRemoveExerciseDialog(String exerciseInfoName)
     {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -103,10 +127,70 @@ public class MainActivity extends AppCompatActivity
         builder.show();
     }
 
+    private void showRemovePictureDialog(ExerciseInfoEntity exerciseInfo, String pictureName)
+    {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.t_removePictureDialogTitle);
+        builder.setMessage(R.string.t_removePictureDialogMessage);
+        builder.setIcon(android.R.drawable.ic_dialog_alert);
+        builder.setPositiveButton(android.R.string.yes, (DialogInterface dialog, int whichButton) ->
+        {
+            adapter.removePicture(exerciseInfo, pictureName);
+            viewModel.storeExerciseInfo(Collections.singletonList(exerciseInfo));
+            //noinspection ResultOfMethodCallIgnored
+            ExerciseInfoEntity.pictureName2File(getFilesDir(), pictureName).delete();  // Bundled asset pictures have no file and are only unlinked
+        });
+        builder.setNegativeButton(android.R.string.no, null);
+        builder.show();
+    }
+
     private void hideKeyboard(View view)
     {
         InputMethodManager inputMethodManager =(InputMethodManager)getSystemService(Activity.INPUT_METHOD_SERVICE);
         Objects.requireNonNull(inputMethodManager).hideSoftInputFromWindow(view.getWindowToken(), 0);
+    }
+
+    private void pickPicture(ExerciseInfoEntity exerciseInfo)
+    {
+        pictureTargetExerciseInfo = exerciseInfo;
+        pictureLauncher.launch(PICTURE_MIME_TYPE);
+    }
+
+    /* Stores a downscaled copy of the picked picture in the app files directory and returns its file name (null on failure). */
+    private @Nullable String importPicture(@NonNull Uri pictureUri)
+    {
+        final String logTag = "importPicture";
+        final String pictureName = UUID.randomUUID() + PICTURE_FILE_EXTENSION;
+        final File pictureFile = ExerciseInfoEntity.pictureName2File(getFilesDir(), pictureName);
+        try
+        {
+            final Bitmap picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), pictureUri), (ImageDecoder decoder, ImageDecoder.ImageInfo info, ImageDecoder.Source source) -> { decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE); decoder.setTargetSampleSize(Math.max(1, info.getSize().getWidth() / PICTURE_MAX_WIDTH)); });
+            //noinspection ResultOfMethodCallIgnored
+            Objects.requireNonNull(pictureFile.getParentFile()).mkdirs();
+            try (var output = new FileOutputStream(pictureFile))
+            {
+                picture.compress(Bitmap.CompressFormat.JPEG, PICTURE_JPEG_QUALITY, output);
+            }
+            return pictureName;
+        }
+        catch (IOException exception)
+        {
+            Log.e(logTag, getString(R.string.e_pictureImportFailed, pictureUri), exception);
+            return null;
+        }
+    }
+
+    private void addPickedPicture(@Nullable Uri pictureUri)
+    {
+        final ExerciseInfoEntity targetExerciseInfo = pictureTargetExerciseInfo;
+        pictureTargetExerciseInfo = null;
+        if (pictureUri == null || targetExerciseInfo == null) { return; }  // Picker was cancelled or activity was recreated meanwhile
+        CompletableFuture.supplyAsync(() -> importPicture(pictureUri)).thenAcceptAsync((String pictureName) ->
+        {
+            if (pictureName == null) { return; }
+            adapter.addPicture(targetExerciseInfo, pictureName);
+            viewModel.storeExerciseInfo(Collections.singletonList(targetExerciseInfo));  // Stored directly to never lose the link to the imported file
+        }, getMainExecutor());
     }
 
     private void updateFinishedExercises()
@@ -174,6 +258,15 @@ public class MainActivity extends AppCompatActivity
 
     private void updateExercisePreviews(int firstVisiblePosition, int lastVisiblePosition)
     {
+        // Hide the next unfinished exercise previews in edit mode:
+        if (isEditModeActive)
+        {
+            nextUnfinishedAbovePosition = -1;
+            nextUnfinishedBelowPosition = -1;
+            binding.nextUnfinishedAbovePreview.getRoot().setVisibility(View.GONE);
+            binding.nextUnfinishedBelowPreview.getRoot().setVisibility(View.GONE);
+            return;
+        }
         // Find next unfinished exercise above visible area:
         nextUnfinishedAbovePosition = -1;
         for (int i = firstVisiblePosition - 1; i >= 0; i--)
@@ -291,7 +384,7 @@ public class MainActivity extends AppCompatActivity
         newExerciseInfoList.add(newExerciseInfo);
         viewModel.storeExerciseInfo(Collections.singletonList(newExerciseInfo));
         final List<ExerciseSetEntity> newExerciseSetsList = adapter.getExerciseSets();
-        newExerciseSetsList.add(new ExerciseSetEntity(Objects.requireNonNull(viewModel.getCurrentWorkoutUnit().getValue()).getDate(), newExerciseName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, 0F));
+        newExerciseSetsList.add(new ExerciseSetEntity(Objects.requireNonNull(viewModel.getCurrentWorkoutUnit().getValue()).getId(), newExerciseName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, 0F));
         // Add new exercise to workout unit and exercise adapter:
         final WorkoutUnitEntity workoutUnit = (WorkoutUnitEntity)binding.getWorkoutUnit();
         workoutUnit.setExerciseNames(WorkoutUnitEntity.exerciseSets2exerciseNames(newExerciseSetsList));
@@ -309,7 +402,7 @@ public class MainActivity extends AppCompatActivity
             DataRepository.executeOnceForLiveData(viewModel.getTemplateExerciseSets(exerciseInfoName), templateSets ->
             {
                 assert templateSets != null : "object cannot be null";
-                final Date currentDate = Objects.requireNonNull(viewModel.getCurrentWorkoutUnit().getValue()).getDate();
+                final long currentWorkoutUnitId = Objects.requireNonNull(viewModel.getCurrentWorkoutUnit().getValue()).getId();
                 final List<ExerciseInfoEntity> newExerciseInfoList = adapter.getExerciseInfo();
                 final List<ExerciseSetEntity> newExerciseSetsList = adapter.getExerciseSets();
                 for (ExerciseInfoEntity info : exerciseInfoList)
@@ -323,13 +416,13 @@ public class MainActivity extends AppCompatActivity
                 // Clone template sets with current workout date (or create default if no templates exist):
                 if (templateSets.isEmpty())
                 {
-                    newExerciseSetsList.add(new ExerciseSetEntity(currentDate, exerciseInfoName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, 0F));
+                    newExerciseSetsList.add(new ExerciseSetEntity(currentWorkoutUnitId, exerciseInfoName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, 0F));
                 }
                 else
                 {
                     for (ExerciseSetEntity set : templateSets)
                     {
-                        newExerciseSetsList.add(new ExerciseSetEntity(currentDate, exerciseInfoName, set.getRepeats(), set.getWeight()));
+                        newExerciseSetsList.add(new ExerciseSetEntity(currentWorkoutUnitId, exerciseInfoName, set.getRepeats(), set.getWeight()));
                     }
                 }
                 // Add exercise to workout unit and exercise adapter:
@@ -445,17 +538,18 @@ public class MainActivity extends AppCompatActivity
                 binding.executePendingBindings();
             }
         });
-        viewModel.getAllWorkoutUnits().observe(this, (@Nullable List<WorkoutUnitEntity> workoutUnits) ->
+        viewModel.getAllDatedWorkoutUnits().observe(this, (@Nullable List<WorkoutUnitEntity> workoutUnits) ->
         {
             if (workoutUnits != null)
             {
-                binding.setTotalWorkoutCount(String.valueOf(workoutUnits.size() - 1));
+                binding.setTotalWorkoutCount(String.valueOf(Math.max(0, workoutUnits.size() - 1)));
                 float averageInterval = 0F;
                 for (int i = 1; i < workoutUnits.size() - 1; i++)  // Start with second entry for diff and skip last entry because it isn't finished
                 {
                     averageInterval += TimeUnit.DAYS.convert(workoutUnits.get(i).getDate().getTime() - workoutUnits.get(i - 1).getDate().getTime(), TimeUnit.MILLISECONDS);
                 }
-                binding.setAverageInterval(String.format(Locale.getDefault(), "%.2f", averageInterval / (workoutUnits.size() - 2)));
+                final int intervalCount = workoutUnits.size() - 2;
+                binding.setAverageInterval(String.format(Locale.getDefault(), "%.2f", intervalCount > 0 ? averageInterval / intervalCount : 0F));
                 binding.executePendingBindings();
             }
         });
@@ -468,6 +562,7 @@ public class MainActivity extends AppCompatActivity
     {
         super.onCreate(savedInstanceState);
         currentThemeId = getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getInt("currentThemeId", currentThemeId);
+        isWeightUnitLbs = getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(PREFS_KEY_WEIGHT_UNIT_LBS, isWeightUnitLbs);
         updateTheme();
         binding = DataBindingUtil.setContentView(this, R.layout.workout_screen);
 
@@ -477,7 +572,8 @@ public class MainActivity extends AppCompatActivity
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
         // Setup recycle view adapter:
-        adapter = new ExerciseInfoAdapter(this::updateFinishedExercises, this::setEditTextFocusInExercisesBoard);
+        pictureLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(), this::addPickedPicture);
+        adapter = new ExerciseInfoAdapter(this::updateFinishedExercises, this::setEditTextFocusInExercisesBoard, this::storeExerciseInfo, this::pickPicture, this::showRemovePictureDialog);
         binding.exercisesBoard.setAdapter(adapter);
         binding.exercisesBoard.setLayoutManager(new LinearLayoutManager(this));
         binding.exercisesBoard.addOnScrollListener(new RecyclerView.OnScrollListener()
@@ -501,6 +597,7 @@ public class MainActivity extends AppCompatActivity
         // Setup layout data binding and add listeners and observers:
         binding.setIsTopBoxMinimized(true);
         binding.setIsDebugModeActive(DEBUG_MODE_ACTIVE);
+        binding.setIsWeightUnitLbs(isWeightUnitLbs);
         updateEditMode();
         binding.studioSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener()
         {
@@ -612,6 +709,13 @@ public class MainActivity extends AppCompatActivity
             final var editor = getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit();
             editor.putInt("currentThemeId", currentThemeId);
             editor.apply();
+        });
+        binding.weightUnitButton.setOnClickListener((View view) ->
+        {
+            isWeightUnitLbs = !isWeightUnitLbs;
+            getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(PREFS_KEY_WEIGHT_UNIT_LBS, isWeightUnitLbs).apply();
+            binding.setIsWeightUnitLbs(isWeightUnitLbs);
+            adapter.notifyDataSetChanged();
         });
         binding.addExerciseButton.setOnClickListener((View view) ->
         {
