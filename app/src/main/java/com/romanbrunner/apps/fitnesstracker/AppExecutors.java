@@ -17,6 +17,13 @@ import java.util.concurrent.Executors;
 public class AppExecutors
 {
     // --------------------
+    // Data code
+    // --------------------
+
+    private static final int NETWORK_THREAD_COUNT = 3;
+
+
+    // --------------------
     // Functional code
     // --------------------
 
@@ -48,6 +55,6 @@ public class AppExecutors
     }
     AppExecutors()
     {
-        this(Executors.newSingleThreadExecutor(), Executors.newFixedThreadPool(3), new MainThreadExecutor());
+        this(Executors.newSingleThreadExecutor(), Executors.newFixedThreadPool(NETWORK_THREAD_COUNT), new MainThreadExecutor());
     }
 }

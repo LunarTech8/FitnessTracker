@@ -30,8 +30,8 @@ public class WorkoutUnitEntity implements WorkoutUnit
 
     @PrimaryKey(autoGenerate = true) private long id;
     private Date date;
-    @NonNull private String studio = "InitNonNullStudio";
-    @NonNull private String name = "InitNonNullName";
+    @NonNull private String studio = "";
+    @NonNull private String name = "";
     private String description;
     private String exerciseNames;  // Stores exercise names, count and order
 

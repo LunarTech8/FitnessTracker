@@ -11,17 +11,33 @@
     <string name="t_workoutDescriptionLabel">Description:</string>
     <string name="t_totalWorkoutCountText">Total workout units (\u03A3): %1$s</string>
     <string name="t_averageIntervalText">Average interval (\u00D8): %1$s days</string>
+    <string name="t_averageIntervalValue">%1$.2f</string>
     <string name="t_lastWorkoutDateText">Last workout unit: %1$s</string>
 
     <string name="t_themeButton">Switch theme</string>
-    <string name="t_weightUnitButton">Switch weight unit (%1$s)</string>
+    <string name="t_weightUnitButton">Switch weight unit (Current: %1$s)</string>
     <string name="t_weightUnitKilograms">kg</string>
     <string name="t_weightUnitPounds">lbs</string>
+    <string name="t_exportDatabaseButton">Export database</string>
+    <string name="t_importDatabaseButton">Import database</string>
+    <string name="t_importDatabaseDialogMessage">Do you really want to replace all current workouts and exercises with the content of the selected file?</string>
+    <string name="t_databaseExportFinished">Database exported</string>
+    <string name="t_databaseImportFinished">Database imported</string>
+    <string name="t_exportMissingPicturesDialogMessage">Exercise pictures that could not be read: %1$d of %2$d\n\nDo you want to export the database without them?</string>
+    <string name="t_importMissingPicturesDialogMessage">Exercise pictures that could not be imported: %1$d of %2$d\n\nDo you want to import the database anyway and remove these pictures from their exercises?</string>
+    <string name="t_transferContinueButton">Skip pictures</string>
+    <string name="t_transferAbortButton">Abort</string>
     <string name="t_debugPrintLogButton">Print debug log</string>
     <string name="t_debugNextLogModeButton">Next debug log mode</string>
     <string name="t_debugRemoveWorkoutUnitsButton">Remove all workout units</string>
     <string name="t_addExerciseButton">Add new exercise</string>
+    <string name="t_addExistingExerciseItem">Add \"%1$s\"</string>
+    <string name="t_removeExerciseDialogTitle">Remove exercise</string>
+    <string name="t_removeExerciseDialogMessage">Do you really want to remove \"%1$s\" from all workouts and the database?</string>
     <string name="t_finishButton">Finish workout (%s)</string>
+    <string name="t_finishedExercisesText">%1$d/%2$d</string>
+    <string name="t_incompleteWorkoutDialogTitle">Incomplete workout!</string>
+    <string name="t_incompleteWorkoutDialogMessage">Do you really want to finish the incomplete workout?</string>
 
     <string name="h_emptyHint">-</string>
     <string name="h_exerciseName">Exercise Name</string>
@@ -41,6 +57,6 @@
     <string name="d_exercisePicture">Exercise picture</string>
     <string name="d_exercisePicturesToggle">Show or hide exercise pictures</string>
 
-    <string name="e_pictureLoadFailed">Could not load exercise picture %1$s</string>
-    <string name="e_pictureImportFailed">Could not import exercise picture %1$s</string>
+    <string name="e_databaseExportFailed">Could not export the database</string>
+    <string name="e_databaseImportFailed">Could not import the database, the current data was kept</string>
 </resources>

@@ -27,6 +27,15 @@ public interface ExerciseSetDao
     @Query("SELECT * FROM exerciseSets")
     LiveData<List<ExerciseSetEntity>> loadAll();
 
+    @Query("SELECT * FROM exerciseSets ORDER BY id ASC")
+    List<ExerciseSetEntity> loadAllSync();
+
+    @Query("SELECT COUNT(*) FROM exerciseSets WHERE workoutUnitId = (SELECT id FROM workoutUnits ORDER BY date DESC, id ASC LIMIT 1)")
+    int countOfNewestWorkoutUnitSync();
+
+    @Query("DELETE FROM exerciseSets")
+    void deleteAll();
+
     @Query("SELECT * FROM exerciseSets WHERE workoutUnitId = :workoutUnitId")
     LiveData<List<ExerciseSetEntity>> loadByWorkoutUnitId(long workoutUnitId);
 

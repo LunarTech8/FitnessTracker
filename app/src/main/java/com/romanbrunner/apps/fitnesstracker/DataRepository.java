@@ -9,6 +9,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
 import com.romanbrunner.apps.fitnesstracker.database.AppDatabase;
+import com.romanbrunner.apps.fitnesstracker.database.DatabaseJson;
+import com.romanbrunner.apps.fitnesstracker.database.DatabaseTransfer;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseInfoDao;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseInfoEntity;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseSetEntity;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -27,6 +30,13 @@ import java.util.stream.Collectors;
 /* Repository handling the work with exercises. */
 public class DataRepository
 {
+    // --------------------
+    // Data code
+    // --------------------
+
+    private static final long ROW_ID_NOT_INSERTED = -1L;
+
+
     // --------------------
     // Functional code
     // --------------------
@@ -52,7 +62,11 @@ public class DataRepository
         this.database = database;
         observableWorkoutUnit = new MutableLiveData<>();
         executor = Executors.newSingleThreadExecutor();
+        loadCurrentWorkoutUnit();
+    }
 
+    private void loadCurrentWorkoutUnit()
+    {
         // Load newest workout unit and post its value into its observable as soon as the database is ready:
         executeOnceForLiveData(getNewestWorkoutUnit(), oldWorkoutUnit -> database.getDatabaseCreated().getValue() != null, oldWorkoutUnit ->
         {
@@ -81,11 +95,11 @@ public class DataRepository
             Log.e("replaceCurrentWorkoutUnit", "Replacement aborted because one of the given new entries is null/empty");
             return;
         }
-
         // Update current entries or replace them by new entries:
         executor.execute(() ->
         {
-            database.runInTransaction(() -> {
+            database.runInTransaction(() ->
+            {
                 if (currentWorkoutUnit.getDate() == null)
                 {
                     newWorkoutUnit.setId(database.workoutUnitDao().insert(newWorkoutUnit));
@@ -199,6 +213,7 @@ public class DataRepository
     {
         return database.workoutUnitDao().loadAllDated();
     }
+
     public LiveData<List<WorkoutUnitEntity>> getAllWorkoutUnits(String studio)
     {
         return database.workoutUnitDao().loadAllByStudio(studio);
@@ -230,7 +245,7 @@ public class DataRepository
                 {
                     continue;
                 }
-                if (exerciseInfoDao.insertIgnore(exerciseInfo) == -1L)
+                if (exerciseInfoDao.insertIgnore(exerciseInfo) == ROW_ID_NOT_INSERTED)
                 {
                     exerciseInfoDao.update(exerciseInfo);
                 }
@@ -268,6 +283,27 @@ public class DataRepository
         }));
     }
 
+    public CompletableFuture<DatabaseJson.Content> loadDatabaseContent()
+    {
+        return CompletableFuture.supplyAsync(() -> database.runInTransaction(() -> DatabaseJson.loadContent(database)), executor);
+    }
+
+    public CompletableFuture<Void> importDatabase(@NonNull DatabaseTransfer transfer)
+    {
+        return CompletableFuture.runAsync(() -> database.runInTransaction(() ->
+        {
+            transfer.importInto(database);
+            return null;
+        }), executor);
+    }
+
+    /* Has to be called on the main thread. */
+    public void reloadCurrentWorkoutUnit()
+    {
+        observableWorkoutUnit.setValue(null);  // Observers must drop the old workout unit before the new one is loaded
+        loadCurrentWorkoutUnit();
+    }
+
     public void setCurrentWorkout(WorkoutUnitEntity workoutUnit)
     {
         observableWorkoutUnit.setValue(workoutUnit);
@@ -277,7 +313,8 @@ public class DataRepository
     {
         executor.execute(() ->
         {
-            database.runInTransaction(() -> {
+            database.runInTransaction(() ->
+            {
                 database.workoutUnitDao().update(workoutUnit);
                 database.exerciseSetDao().deleteByWorkoutUnitId(workoutUnit.getId());
                 for (ExerciseSetEntity exerciseSet : exerciseSets)
@@ -300,7 +337,8 @@ public class DataRepository
         // Update current entries:
         executor.execute(() ->
         {
-            database.runInTransaction(() -> {
+            database.runInTransaction(() ->
+            {
                 database.workoutUnitDao().update(oldWorkoutUnit);
                 database.exerciseSetDao().deleteByWorkoutUnitId(oldWorkoutUnit.getId());
                 for (ExerciseSetEntity exerciseSet : oldExerciseSets)
@@ -330,7 +368,8 @@ public class DataRepository
         // Insert new entries:
         executor.execute(() ->
         {
-            database.runInTransaction(() -> {
+            database.runInTransaction(() ->
+            {
                 newWorkoutUnit.setId(database.workoutUnitDao().insert(newWorkoutUnit));
                 for (ExerciseSetEntity exercise : oldExerciseSets)
                 {
@@ -349,7 +388,6 @@ public class DataRepository
             assert currentWorkoutUnit != null : "object cannot be null";
             final Date workoutDate = currentWorkoutUnit.getDate();
             final WorkoutUnitEntity newWorkoutUnit = new WorkoutUnitEntity(baseWorkoutUnit, workoutDate);
-
             /* Ensure we're getting exercise sets from the newest workout unit. */
             /* The baseWorkoutUnit should already be the newest, but we explicitly get its exercise sets using its original ID to ensure we get the most recent saved state. */
             DataRepository.executeOnceForLiveData(getExerciseSets(baseWorkoutUnit), oldExerciseSets ->

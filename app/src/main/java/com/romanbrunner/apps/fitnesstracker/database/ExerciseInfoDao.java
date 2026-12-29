@@ -28,6 +28,12 @@ public interface ExerciseInfoDao
     @Query("SELECT * FROM exerciseInfo")
     LiveData<List<ExerciseInfoEntity>> loadAll();
 
+    @Query("SELECT * FROM exerciseInfo")
+    List<ExerciseInfoEntity> loadAllSync();
+
+    @Query("DELETE FROM exerciseInfo")
+    void deleteAll();
+
     @Query("SELECT * FROM exerciseInfo WHERE name IN (:searchNames)")
     LiveData<List<ExerciseInfoEntity>> loadByNames(Set<String> searchNames);
 

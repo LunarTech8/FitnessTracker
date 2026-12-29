@@ -88,7 +88,8 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
                     app:visibleGone="@{!isWorkoutLoading ? isEditModeActive : false}"
-                    tools:ignore="DuplicateSpeakableTextCheck" />
+                    tools:ignore="DuplicateSpeakableTextCheck"
+                    />
 
                 <Button
                     android:id="@+id/editModeButton"
@@ -105,7 +106,6 @@
                     />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
-
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/headerRowTwo"
@@ -126,7 +126,7 @@
                     app:layout_constraintTop_toTopOf="parent"
                     android:spinnerMode="dropdown"
                     app:visibleGone="@{!isWorkoutLoading ? !isEditModeActive : false}"
-                        />
+                    />
                 <EditText
                     android:id="@+id/workoutText"
                     android:layout_width="0dp"
@@ -252,7 +252,8 @@
                         app:layout_constraintHorizontal_bias="0.0"
                         app:layout_constraintStart_toEndOf="@+id/workoutDescriptionLabel"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintVertical_bias="0.0" />
+                        app:layout_constraintVertical_bias="0.0"
+                        />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -293,7 +294,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/t_themeButton"
-                app:visibleGone="@{!isTopBoxMinimized}" />
+                app:visibleGone="@{!isTopBoxMinimized}"
+                />
 
             <Button
                 android:id="@+id/weightUnitButton"
@@ -301,6 +303,22 @@
                 android:layout_height="wrap_content"
                 android:text="@{@string/t_weightUnitButton(isWeightUnitLbs ? @string/t_weightUnitPounds : @string/t_weightUnitKilograms)}"
                 app:visibleGone="@{!isTopBoxMinimized}"
+                />
+
+            <Button
+                android:id="@+id/exportDatabaseButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/t_exportDatabaseButton"
+                app:visibleGone="@{!isTopBoxMinimized ? !isWorkoutLoading : false}"
+                />
+
+            <Button
+                android:id="@+id/importDatabaseButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/t_importDatabaseButton"
+                app:visibleGone="@{!isTopBoxMinimized ? !isWorkoutLoading : false}"
                 />
 
             <Button

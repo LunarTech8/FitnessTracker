@@ -20,8 +20,6 @@ import com.romanbrunner.apps.fitnesstracker.database.WorkoutUnitEntity;
 import com.romanbrunner.apps.fitnesstracker.databinding.ExerciseCardBinding;
 import com.romanbrunner.apps.fitnesstracker.databinding.ExercisePictureCardBinding;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -33,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 
 class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.ExerciseInfoViewHolder>
@@ -106,6 +105,8 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
                 exerciseInfoAdapter.notifyItemChanged(getAdapterPosition());
             });
             binding.picturesToggleButton.setOnClickListener((View view) -> exerciseInfoAdapter.toggleExpansion(exerciseInfoAdapter.pictureExpandedExercises, binding.getExerciseInfo().getName(), getAdapterPosition()));
+            binding.picturesToggleButton.setOnLongClickListener((View view) -> { exerciseInfoAdapter.toggleAllExpansions(exerciseInfoAdapter.pictureExpandedExercises, binding.getExerciseInfo().getName()); return true; });
+            binding.exerciseRemarksLabel.setOnLongClickListener((View view) -> { exerciseInfoAdapter.toggleAllExpansions(exerciseInfoAdapter.remarksExpandedExercises, binding.getExerciseInfo().getName()); return true; });
             binding.exerciseRemarksLabel.setOnClickListener((View view) ->
             {
                 final String exerciseInfoName = binding.getExerciseInfo().getName();
@@ -170,14 +171,13 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
     private static Bitmap loadPicture(final Context context, final String pictureName)
     {
         final String logTag = "loadPicture";
-        final File pictureFile = ExerciseInfoEntity.pictureName2File(context.getFilesDir(), pictureName);
-        try (InputStream input = pictureFile.exists() ? new FileInputStream(pictureFile) : context.getAssets().open(ExerciseInfoEntity.PICTURES_DIRECTORY + File.separator + pictureName))
+        try (InputStream input = ExerciseInfoEntity.openPicture(context, pictureName))
         {
             return BitmapFactory.decodeStream(input);
         }
         catch (IOException exception)
         {
-            Log.e(logTag, context.getString(R.string.e_pictureLoadFailed, pictureName), exception);
+            Log.e(logTag, "Could not load exercise picture " + pictureName, exception);
             return null;
         }
     }
@@ -186,6 +186,20 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
     {
         if (!expandedExercises.remove(exerciseInfoName)) { expandedExercises.add(exerciseInfoName); }
         notifyItemChanged(exerciseInfoPosition);
+    }
+
+    private void toggleAllExpansions(final Set<String> expandedExercises, final String exerciseInfoName)
+    {
+        final List<String> exerciseInfoNames = exerciseInfo.stream().map(ExerciseInfoEntity::getName).collect(Collectors.toList());
+        if (expandedExercises.contains(exerciseInfoName))
+        {
+            exerciseInfoNames.forEach(expandedExercises::remove);
+        }
+        else
+        {
+            expandedExercises.addAll(exerciseInfoNames);
+        }
+        notifyDataSetChanged();
     }
 
     private void bindPictures(final ExerciseCardBinding binding, @NonNull final ExerciseInfoEntity targetExerciseInfo, final boolean isPicturesExpanded)
@@ -220,7 +234,7 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
     {
         final String exerciseInfoName = targetExerciseInfo.getName();
         final List<ExerciseSetEntity> exerciseSets = exerciseInfo2SetsMap.get(exerciseInfoName);
-		final int exerciseInfoPosition = exerciseInfo.indexOf(targetExerciseInfo);
+        final int exerciseInfoPosition = exerciseInfo.indexOf(targetExerciseInfo);
         assert exerciseSets != null : "object cannot be null";
         if (exerciseInfoPosition == -1)
         {
@@ -232,7 +246,6 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
             Log.e("removeExerciseSet", "Invalid exercise set position (" + exerciseSetPosition + ")");
             return;
         }
-
         if (exerciseSets.size() <= 1)
         {
             exerciseInfo2SetsMap.remove(exerciseInfoName);
@@ -406,7 +419,6 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
         });
         exerciseInfoViewHolder.binding.executePendingBindings();
         exerciseInfoViewHolder.binding.exerciseRemarksField.setSingleLine(!remarksExpandedExercises.contains(exerciseInfoEntity.getName()));
-
         // Adjust adapter for exercise sets of targeted exercise info:
         ExerciseSetAdapter adapter = adapters.get(position);
         adapter.setExerciseSets(Objects.requireNonNull(exerciseInfo2SetsMap.get(exerciseInfoEntity.getName())));

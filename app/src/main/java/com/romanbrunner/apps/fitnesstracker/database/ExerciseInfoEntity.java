@@ -1,5 +1,7 @@
 package com.romanbrunner.apps.fitnesstracker.database;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.Ignore;
@@ -8,6 +10,9 @@ import androidx.room.PrimaryKey;
 import com.romanbrunner.apps.fitnesstracker.model.ExerciseInfo;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -30,7 +35,7 @@ public class ExerciseInfoEntity implements ExerciseInfo
     // Functional code
     // --------------------
 
-    @PrimaryKey @NonNull private String name = "InitNonNullName";
+    @PrimaryKey @NonNull private String name = "";
     private String token;
     private String remarks;
     private String pictures;
@@ -114,6 +119,13 @@ public class ExerciseInfoEntity implements ExerciseInfo
     public static File pictureName2File(final File filesDirectory, final String pictureName)
     {
         return new File(new File(filesDirectory, PICTURES_DIRECTORY), pictureName);
+    }
+
+    /* Stored pictures take precedence over equally named pictures bundled with the app. */
+    public static InputStream openPicture(final Context context, final String pictureName) throws IOException
+    {
+        final File pictureFile = pictureName2File(context.getFilesDir(), pictureName);
+        return pictureFile.exists() ? new FileInputStream(pictureFile) : context.getAssets().open(PICTURES_DIRECTORY + File.separator + pictureName);
     }
 
     public static boolean isContentTheSame(ExerciseInfo exerciseInfoA, ExerciseInfo exerciseInfoB)

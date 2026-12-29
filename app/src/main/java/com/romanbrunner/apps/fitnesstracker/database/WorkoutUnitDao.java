@@ -54,8 +54,13 @@ public interface WorkoutUnitDao
     @Query("SELECT * FROM WorkoutUnits")
     List<WorkoutUnitEntity> loadAllSync();
 
+    @Query("DELETE FROM WorkoutUnits")
+    void deleteAll();
+
     @Insert
     long insert(WorkoutUnitEntity workoutUnit);
+    @Insert
+    void insert(List<WorkoutUnitEntity> workoutUnits);
 
     @Update
     void update(WorkoutUnitEntity... workoutUnits);
