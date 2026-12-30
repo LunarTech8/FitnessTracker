@@ -100,7 +100,7 @@ class ExerciseInfoAdapter extends RecyclerView.Adapter<ExerciseInfoAdapter.Exerc
                 final List<ExerciseSetEntity> exerciseSets = exerciseInfoAdapter.exerciseInfo2SetsMap.get(exerciseInfoName);
                 assert exerciseSets != null : "object cannot be null";
                 final ExerciseSetEntity lastExerciseSet = exerciseSets.get(exerciseSets.size() - 1);
-                exerciseSets.add(new ExerciseSetEntity(lastExerciseSet.getWorkoutUnitId(), exerciseInfoName, lastExerciseSet.getRepeats(), lastExerciseSet.getWeight()));
+                exerciseSets.add(new ExerciseSetEntity(lastExerciseSet.getWorkoutUnitId(), exerciseInfoName, lastExerciseSet.getRepeats(), lastExerciseSet.getWeight(), lastExerciseSet.getSide()));
                 exerciseInfoAdapter.exerciseInfo2SetsMap.put(exerciseInfoName, exerciseSets);
                 exerciseInfoAdapter.notifyItemChanged(getAdapterPosition());
             });

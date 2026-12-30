@@ -13,6 +13,7 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.romanbrunner.apps.fitnesstracker.AppExecutors;
+import com.romanbrunner.apps.fitnesstracker.model.ExerciseSide;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,18 +56,15 @@ public abstract class AppDatabase extends RoomDatabase
         {
             database.execSQL("ALTER TABLE `workoutInfo` RENAME TO `workoutInfo_old`");
             database.execSQL("ALTER TABLE `workoutUnits` RENAME TO `workoutUnits_old`");
-
             database.execSQL("CREATE TABLE `workoutInfo` (`studio` TEXT NOT NULL, `name` TEXT NOT NULL, `version` INTEGER NOT NULL, `description` TEXT, `exerciseNames` TEXT, PRIMARY KEY(`studio`, `name`, `version`))");
             database.execSQL("INSERT INTO `workoutInfo` (`studio`, `name`, `version`, `description`, `exerciseNames`) SELECT 'McFit', 'HIT full-body', `version`, 'High intensity training full-body', `exerciseNames` FROM `workoutInfo_old` WHERE `name` = 'HIT full-body (McFit)'");
             database.execSQL("INSERT INTO `workoutInfo` (`studio`, `name`, `version`, `description`, `exerciseNames`) SELECT 'Body+Souls', 'HIT full-body', 1, 'High intensity training full-body', `exerciseNames` FROM `workoutInfo_old` WHERE `name` = 'HIT full-body (Body+Souls)' AND `version` = 1");
             database.execSQL("INSERT INTO `workoutInfo` (`studio`, `name`, `version`, `description`, `exerciseNames`) SELECT 'Body+Souls', 'HIT full-body Bicycle', 1, 'High intensity training full-body with a bicycle tour as warm-up', `exerciseNames` FROM `workoutInfo_old` WHERE `name` = 'HIT full-body (Body+Souls)' AND `version` = 2");
-
             database.execSQL("CREATE TABLE `workoutUnits` (`id` INTEGER NOT NULL, `workoutInfoStudio` TEXT, `workoutInfoName` TEXT, `workoutInfoVersion` INTEGER NOT NULL, `date` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`workoutInfoStudio`, `workoutInfoName`, `workoutInfoVersion`) REFERENCES `workoutInfo`(`studio`, `name`, `version`) ON UPDATE NO ACTION ON DELETE CASCADE)");
             database.execSQL("CREATE INDEX `index_workoutUnits_workoutInfoStudio_workoutInfoName_workoutInfoVersion` ON `workoutUnits` (`workoutInfoStudio`, `workoutInfoName`, `workoutInfoVersion`)");
             database.execSQL("INSERT INTO `workoutUnits` (`id`, `workoutInfoStudio`, `workoutInfoName`, `workoutInfoVersion`, `date`) SELECT `id`, 'McFit', 'HIT full-body', `workoutInfoVersion`, `date` FROM `workoutUnits_old` WHERE `workoutInfoName` = 'HIT full-body (McFit)'");
             database.execSQL("INSERT INTO `workoutUnits` (`id`, `workoutInfoStudio`, `workoutInfoName`, `workoutInfoVersion`, `date`) SELECT `id`, 'Body+Souls', 'HIT full-body', 1, `date` FROM `workoutUnits_old` WHERE `workoutInfoName` = 'HIT full-body (Body+Souls)' AND `workoutInfoVersion` = 1");
             database.execSQL("INSERT INTO `workoutUnits` (`id`, `workoutInfoStudio`, `workoutInfoName`, `workoutInfoVersion`, `date`) SELECT `id`, 'Body+Souls', 'HIT full-body Bicycle', 1, `date` FROM `workoutUnits_old` WHERE `workoutInfoName` = 'HIT full-body (Body+Souls)' AND `workoutInfoVersion` = 2");
-
             database.execSQL("DROP TABLE `workoutInfo_old`");
             database.execSQL("DROP TABLE `workoutUnits_old`");
         }
@@ -79,18 +77,15 @@ public abstract class AppDatabase extends RoomDatabase
             database.execSQL("ALTER TABLE `workoutInfo` RENAME TO `workoutInfo_old`");
             database.execSQL("ALTER TABLE `workoutUnits` RENAME TO `workoutUnits_old`");
             database.execSQL("ALTER TABLE `exerciseSets` RENAME TO `exerciseSets_old`");
-
             database.execSQL("CREATE TABLE `workoutUnits` (`date` INTEGER, `studio` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `exerciseNames` TEXT, PRIMARY KEY(`date`))");
             database.execSQL("INSERT INTO `workoutUnits` (`date`, `studio`, `name`, `description`, `exerciseNames`) SELECT `date`, `workoutInfoStudio`, `workoutInfoName`, '', '' FROM `workoutUnits_old`");
             database.execSQL("UPDATE `workoutUnits` SET `description` = (SELECT `description` FROM `workoutInfo_old` AS workoutInfo WHERE workoutInfo.`studio` = `workoutUnits`.`studio` AND workoutInfo.`name` = `workoutUnits`.`name`)");
             database.execSQL("UPDATE `workoutUnits` SET `exerciseNames` = (SELECT `exerciseNames` FROM `workoutInfo_old` AS workoutInfo WHERE workoutInfo.`studio` = `workoutUnits`.`studio` AND workoutInfo.`name` = `workoutUnits`.`name`)");
-
             database.execSQL("DROP INDEX `index_exerciseSets_exerciseInfoName`");
             database.execSQL("CREATE TABLE `exerciseSets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workoutUnitDate` INTEGER NOT NULL, `exerciseInfoName` TEXT NOT NULL, `repeats` INTEGER NOT NULL, `weight` REAL NOT NULL, `done` INTEGER NOT NULL, FOREIGN KEY(`workoutUnitDate`) REFERENCES `workoutUnits`(`date`) ON DELETE CASCADE, FOREIGN KEY(`exerciseInfoName`) REFERENCES `exerciseInfo`(`name`) ON DELETE RESTRICT)");
             database.execSQL("CREATE INDEX `index_exerciseSets_workoutUnitDate` ON `exerciseSets` (`workoutUnitDate`)");
             database.execSQL("CREATE INDEX `index_exerciseSets_exerciseInfoName` ON `exerciseSets` (`exerciseInfoName`)");
             database.execSQL("INSERT INTO `exerciseSets` (`id`, `workoutUnitDate`, `exerciseInfoName`, `repeats`, `weight`, `done`) SELECT `id`, (SELECT `date` FROM `workoutUnits_old` AS workoutUnits WHERE workoutUnits.`id` = `workoutUnitId`), `exerciseInfoName`, `repeats`, `weight`, `done` FROM `exerciseSets_old`");
-
             database.execSQL("DROP TABLE `workoutInfo_old`");
             database.execSQL("DROP TABLE `workoutUnits_old`");
             database.execSQL("DROP TABLE `exerciseSets_old`");
@@ -127,9 +122,9 @@ public abstract class AppDatabase extends RoomDatabase
             database.execSQL("CREATE UNIQUE INDEX `index_workoutUnits_date` ON `workoutUnits` (`date`)");
             database.execSQL("INSERT INTO `workoutUnits` (`date`, `studio`, `name`, `description`, `exerciseNames`) SELECT `date`, `studio`, `name`, `description`, `exerciseNames` FROM `workoutUnits_old`");
             database.execSQL("INSERT INTO `workoutUnits` (`date`, `studio`, `name`, `description`, `exerciseNames`) SELECT NULL, source.`studio`, source.`name`, source.`description`, source.`exerciseNames` FROM `workoutUnits_old` AS source WHERE source.`date` = (SELECT MAX(latest.`date`) FROM `workoutUnits_old` AS latest WHERE latest.`studio` = source.`studio` AND latest.`name` = source.`name`)");
-            database.execSQL("CREATE TABLE `exerciseSets_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workoutUnitId` INTEGER, `exerciseInfoName` TEXT, `repeats` INTEGER NOT NULL, `weight` REAL NOT NULL, `done` INTEGER NOT NULL, FOREIGN KEY(`workoutUnitId`) REFERENCES `workoutUnits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, FOREIGN KEY(`exerciseInfoName`) REFERENCES `exerciseInfo`(`name`) ON UPDATE NO ACTION ON DELETE RESTRICT)");
-            database.execSQL("INSERT INTO `exerciseSets_new` (`id`, `workoutUnitId`, `exerciseInfoName`, `repeats`, `weight`, `done`) SELECT oldSet.`id`, (SELECT `id` FROM `workoutUnits` WHERE `date` = oldSet.`workoutUnitDate`), oldSet.`exerciseInfoName`, oldSet.`repeats`, oldSet.`weight`, oldSet.`done` FROM `exerciseSets_old` AS oldSet");
-            database.execSQL("INSERT INTO `exerciseSets_new` (`workoutUnitId`, `exerciseInfoName`, `repeats`, `weight`, `done`) SELECT template.`id`, oldSet.`exerciseInfoName`, oldSet.`repeats`, oldSet.`weight`, oldSet.`done` FROM `workoutUnits` AS template JOIN `workoutUnits_old` AS source ON template.`date` IS NULL AND template.`studio` = source.`studio` AND template.`name` = source.`name` AND source.`date` = (SELECT MAX(latest.`date`) FROM `workoutUnits_old` AS latest WHERE latest.`studio` = source.`studio` AND latest.`name` = source.`name`) JOIN `exerciseSets_old` AS oldSet ON oldSet.`workoutUnitDate` = source.`date`");
+            database.execSQL("CREATE TABLE `exerciseSets_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workoutUnitId` INTEGER, `exerciseInfoName` TEXT, `repeats` INTEGER NOT NULL, `weight` REAL NOT NULL, `side` TEXT NOT NULL, `done` INTEGER NOT NULL, FOREIGN KEY(`workoutUnitId`) REFERENCES `workoutUnits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, FOREIGN KEY(`exerciseInfoName`) REFERENCES `exerciseInfo`(`name`) ON UPDATE NO ACTION ON DELETE RESTRICT)");
+            database.execSQL("INSERT INTO `exerciseSets_new` (`id`, `workoutUnitId`, `exerciseInfoName`, `repeats`, `weight`, `side`, `done`) SELECT oldSet.`id`, (SELECT `id` FROM `workoutUnits` WHERE `date` = oldSet.`workoutUnitDate`), oldSet.`exerciseInfoName`, oldSet.`repeats`, oldSet.`weight`, 'BOTH', oldSet.`done` FROM `exerciseSets_old` AS oldSet");
+            database.execSQL("INSERT INTO `exerciseSets_new` (`workoutUnitId`, `exerciseInfoName`, `repeats`, `weight`, `side`, `done`) SELECT template.`id`, oldSet.`exerciseInfoName`, oldSet.`repeats`, oldSet.`weight`, 'BOTH', oldSet.`done` FROM `workoutUnits` AS template JOIN `workoutUnits_old` AS source ON template.`date` IS NULL AND template.`studio` = source.`studio` AND template.`name` = source.`name` AND source.`date` = (SELECT MAX(latest.`date`) FROM `workoutUnits_old` AS latest WHERE latest.`studio` = source.`studio` AND latest.`name` = source.`name`) JOIN `exerciseSets_old` AS oldSet ON oldSet.`workoutUnitDate` = source.`date`");
             database.execSQL("DROP TABLE `exerciseSets_old`");
             database.execSQL("DROP TABLE `workoutUnits_old`");
             database.execSQL("ALTER TABLE `exerciseSets_new` RENAME TO `exerciseSets`");
@@ -184,7 +179,7 @@ public abstract class AppDatabase extends RoomDatabase
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Wadenheben an der Beinpresse (Legacy)', 'E01', 'Rücken: 2; Sitz: 5')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Duale Schrägband-Drückmaschine (Legacy)', 'C02', 'Sitz: 1')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Bizepsmaschine (Legacy)', 'D01', '')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Pushdown am Kabelzug', 'B06', '')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Pushdown am Kabelzug (Legacy)', 'B06', '')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Rückenstrecker (Legacy)', 'B03', 'Beine: 4')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Crunch Bauchbank (Legacy)', 'F01', 'Beine: 3')");
         // Body+Souls:
@@ -208,20 +203,21 @@ public abstract class AppDatabase extends RoomDatabase
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('RUDERN', '', 'Resistance: 10; >300 J; Repeats in meters')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('OVERHEAD PRESS', '40', 'Seat: 3; Handhold: Outer')");
         // PrehabLab:
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Mobilisation Hüftrotation', '1', 'Block I - Mobilisation; Wdh: 10/10 [R/L]; Pause: 20 sec | Start: die Arme sind nach hinten abgestützt; die Wirbelsäule ist gerade | Ausführung: beide Beine im Wechsel nach rechts und links auf der Unterlage ablegen - immer ein Bein auf der Innenseite und das andere Bein auf der Außenseite | Fokus: Becken und Lendenwirbelsäule drehen mit; die Fersen halten Kontakt zur Unterlage')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Stretching Hamstrings', '2', 'Block I - Mobilisation; Wdh: 10/10 [R/L]; Pause: 20 sec | Start: den Oberschenkel des zu dehnenden Beins mit Armen am Bauch fixieren | Ausführung: das Knie des angezogenen Beins maximal strecken während der Oberschenkel am Bauch fixiert bleibt | Fokus: das abgelegte Bein der Gegenseite gestreckt auf der Unterlage halten')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Terminal Knee Extension', '3', 'Block II - Aktivierung; Wdh: 12/12 [R/L]; Pause: 20 sec | Ausführung: Knie endgradig gegen Widerstand strecken; in der vollen Streckung Oberschenkel anspannen und Kniescheibe hochziehen; Spannung 2 Sekunden halten')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Standing Hip Abduction', '4', 'Block II - Aktivierung; Wdh: 12/12 [R/L]; Pause: 20 sec | Ausführung: aus dem Einbeinstand das gestreckte Spielbein nach außen abspreizen | Fokus: die Zehenspitzen zeigen nach vorne; der Oberkörper bleibt aufrecht')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Wall Drill Load & Lift Resisted', '5', 'Block II - Aktivierung; Wdh: 12/12 [R/L]; Pause: 20 sec | Ausführung: Kopf, Rumpf und Standbein bilden eine Linie; zwischen Schulterblättern rausdrücken; Gesäss und Bauch anspannen; Spielbein in Verlängerung des Oberkörpers nach hinten strecken, Standbein leicht beugen; Kniehub mit hochgezogenem Fuss, beim Standbein Ferse anheben')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Split Squat', '6', 'Block III - Funktion; Wdh: 12/12 [R/L]; Pause: 20 sec | Ausführung: Kniebeuge aus dem Ausfallschritt: das vordere Knie beugen und das hintere Knie unter dem Hüftgelenk zur Unterlage absenken; nach jeder Wiederholung beide Knie wieder vollständig strecken | Fokus: den Oberkörper mit neutraler Wirbelsäule aufrecht halten; das vordere Knie steht in der gebeugten Position über dem Fuß; die vordere Ferse hält Kontakt zur Unterlage')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Hip Thrust unilateral', '7', 'Block III - Funktion; Wdh: 12/12 [R/L]; Pause: 20 sec | Start: Auflagefläche Unterrand der Schulterblätter und die Unterarme; ein Bein ist von der Unterlage abgehoben; die Fußspitze des Stützbeins zeigt nach vorne | Ausführung: das Hüftgelenk vollständig strecken - das Becken bewegt sich nach oben; aktive Gesäßspannung am Bewegungsende - Squeeze | Fokus: die Lendenwirbelsäule in einer neutralen Position kontrollieren')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Copenhagen adductor', '8', 'Block III - Funktion; Wdh: 10/10 [R/L]; Pause: 20 sec | Start: Ellenbogen steht unter Schulter; oberes Bein liegt einschließlich dem Knie auf der Bank auf; Hüfte ist gestreckt; unteres Bein ist möglichst gestreckt | Ausführung: Gleichzeitiges absenken des unteren Beins und der Hüfte bis Kontakt von Fuß und Boden; Rückkehr in Startposition | Fokus: Kontrolliertes/ langsames Absenken; Rumpfkontrolle')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinpresse einbeinig', '9', 'Block IV - Gym; Wdh: 10/10 [R/L]; Pause: 20 sec | Start: Über den Hebel unterhalb des Sitzes die Sitzposition passend einstellen | Ausführung: Kontrolliertes Strecken der Knie. Langsames zurückführen des Gewichts | Hinweise: Diese Übung kann ggf. auch 1 Beinig durchgeführt werden.')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinstrecker einbeinig', '10', 'Block IV - Gym; Wdh: 10/10 [R/L]; Pause: 20 sec | Start: Über den Hebel links hinter dem Sitz die passende Sitzposition einstellen | Ausführung: Kontrolliertes Strecken der Knie bis in die volle Streckung. Aktives Bremsen auf dem Rückweg der Bewegung.')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Mobilisation Hüftrotation', '1', 'Block I - Mobilisation; Pause: 20 sec | Start: die Arme sind nach hinten abgestützt; die Wirbelsäule ist gerade | Ausführung: beide Beine im Wechsel nach rechts und links auf der Unterlage ablegen - immer ein Bein auf der Innenseite und das andere Bein auf der Außenseite | Fokus: Becken und Lendenwirbelsäule drehen mit; die Fersen halten Kontakt zur Unterlage')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Stretching Hamstrings', '2', 'Block I - Mobilisation; Pause: 20 sec | Start: den Oberschenkel des zu dehnenden Beins mit Armen am Bauch fixieren | Ausführung: das Knie des angezogenen Beins maximal strecken während der Oberschenkel am Bauch fixiert bleibt | Fokus: das abgelegte Bein der Gegenseite gestreckt auf der Unterlage halten')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Terminal Knee Extension', '3', 'Block II - Aktivierung; Pause: 20 sec | Ausführung: Knie endgradig gegen Widerstand strecken; in der vollen Streckung Oberschenkel anspannen und Kniescheibe hochziehen; Spannung 2 Sekunden halten')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Standing Hip Abduction', '4', 'Block II - Aktivierung; Pause: 20 sec | Ausführung: aus dem Einbeinstand das gestreckte Spielbein nach außen abspreizen | Fokus: die Zehenspitzen zeigen nach vorne; der Oberkörper bleibt aufrecht')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Wall Drill Load & Lift Resisted', '5', 'Block II - Aktivierung; Pause: 20 sec | Ausführung: Kopf, Rumpf und Standbein bilden eine Linie; zwischen Schulterblättern rausdrücken; Gesäss und Bauch anspannen; Spielbein in Verlängerung des Oberkörpers nach hinten strecken, Standbein leicht beugen; Kniehub mit hochgezogenem Fuss, beim Standbein Ferse anheben')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Split Squat', '6', 'Block III - Funktion; Pause: 20 sec | Ausführung: Kniebeuge aus dem Ausfallschritt: das vordere Knie beugen und das hintere Knie unter dem Hüftgelenk zur Unterlage absenken; nach jeder Wiederholung beide Knie wieder vollständig strecken | Fokus: den Oberkörper mit neutraler Wirbelsäule aufrecht halten; das vordere Knie steht in der gebeugten Position über dem Fuß; die vordere Ferse hält Kontakt zur Unterlage')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Hip Thrust unilateral', '7', 'Block III - Funktion; Pause: 20 sec | Start: Auflagefläche Unterrand der Schulterblätter und die Unterarme; ein Bein ist von der Unterlage abgehoben; die Fußspitze des Stützbeins zeigt nach vorne | Ausführung: das Hüftgelenk vollständig strecken - das Becken bewegt sich nach oben; aktive Gesäßspannung am Bewegungsende - Squeeze | Fokus: die Lendenwirbelsäule in einer neutralen Position kontrollieren')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Copenhagen adductor', '8', 'Block III - Funktion; Pause: 20 sec | Start: Ellenbogen steht unter Schulter; oberes Bein liegt einschließlich dem Knie auf der Bank auf; Hüfte ist gestreckt; unteres Bein ist möglichst gestreckt | Ausführung: Gleichzeitiges absenken des unteren Beins und der Hüfte bis Kontakt von Fuß und Boden; Rückkehr in Startposition | Fokus: Kontrolliertes/ langsames Absenken; Rumpfkontrolle')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinpresse einbeinig', '9', 'Block IV - Gym; Pause: 20 sec | Start: Über den Hebel unterhalb des Sitzes die Sitzposition passend einstellen | Ausführung: Kontrolliertes Strecken der Knie. Langsames zurückführen des Gewichts | Hinweise: Diese Übung kann ggf. auch 1 Beinig durchgeführt werden.')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinstrecker einbeinig', '10', 'Block IV - Gym; Pause: 20 sec | Start: Über den Hebel links hinter dem Sitz die passende Sitzposition einstellen | Ausführung: Kontrolliertes Strecken der Knie bis in die volle Streckung. Aktives Bremsen auf dem Rückweg der Bewegung.')");
         // All-Inclusive-Fitness:
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Fahrrad', '', 'Seat: 7.5; Resistance: 10; >29 km/h; Repeats in minutes')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Cross Walker', '', 'Resistance: 10; >7.2 miles/h; Repeats in minutes')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Klimmzug Breit', '', '')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Pushdown am Kabelzug', 'B06', '')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinbeuger', '5013', 'Knees: 16; Seat: 3; Feet: 5; Legs: 6')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinstrecker', '5013', 'Knees: 9; Seat: 3; Feet: 5; Legs: 6')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinheben an der Stange', '', '')");
@@ -230,11 +226,11 @@ public abstract class AppDatabase extends RoomDatabase
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Schulterpresse Dual', '3043', 'Seat: 4')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Adduktor', '5011', 'Legs: 4')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Abduktor', '5011', 'Legs: 1')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Rückenstrecker', '', 'Legs: 6')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Bizepsmaschine', '3010', 'Seat: 5')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinbeuger Liegend', '3002', 'Feet: 5; Legs: 11')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinpresse Oben', '3030', 'Seat: 6')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinpresse Zehen', '3030', 'Seat: 6')");
-        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Rückenstrecker', '', 'Legs: 6')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Crunch Matte', '58', '')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Rudern', '', 'Resistance: 10; >200 Watt; Repeats in meters')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Schrägbank', '3023', 'Seat: 5; Handhold: Inner')");
@@ -267,27 +263,45 @@ public abstract class AppDatabase extends RoomDatabase
         exerciseSetListA.add(new ExerciseSetEntity("RUDERN", 1000, 0.F));
         exerciseSetListA.add(new ExerciseSetEntity("OVERHEAD PRESS", 19, 31.5F));
         insertInitWorkoutUnit(database, "Body+Souls", "HIT full-body", "High intensity training full-body", exerciseSetListA);
-        final List<ExerciseSetEntity> exerciseSetListB = new ArrayList<>(20);
-        exerciseSetListB.add(new ExerciseSetEntity("Mobilisation Hüftrotation", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Mobilisation Hüftrotation", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Terminal Knee Extension", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Terminal Knee Extension", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Wall Drill Load & Lift Resisted", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Wall Drill Load & Lift Resisted", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Split Squat", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Split Squat", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Copenhagen adductor", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Copenhagen adductor", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 0.F));
-        exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 0.F));
+        final List<ExerciseSetEntity> exerciseSetListB = new ArrayList<>(38);
+        exerciseSetListB.add(new ExerciseSetEntity("Mobilisation Hüftrotation", 20, 0.F));
+        exerciseSetListB.add(new ExerciseSetEntity("Mobilisation Hüftrotation", 20, 0.F));
+        exerciseSetListB.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Terminal Knee Extension", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Terminal Knee Extension", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Terminal Knee Extension", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Terminal Knee Extension", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Wall Drill Load & Lift Resisted", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Wall Drill Load & Lift Resisted", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Wall Drill Load & Lift Resisted", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Wall Drill Load & Lift Resisted", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Copenhagen adductor", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Copenhagen adductor", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Copenhagen adductor", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Copenhagen adductor", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.LEFT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.RIGHT));
+        exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.LEFT));
         insertInitWorkoutUnit(database, "PrehabLab", "TP Knie", "Ziel: Funktionsverbesserung UEX; Dauer: 30 Minuten; Frequenz: 3-4x pro Woche", exerciseSetListB);
         final List<ExerciseSetEntity> exerciseSetListC = new ArrayList<>(25);
         exerciseSetListC.add(new ExerciseSetEntity("Fahrrad", 5, 0.F));
@@ -296,21 +310,21 @@ public abstract class AppDatabase extends RoomDatabase
         exerciseSetListC.add(new ExerciseSetEntity("Klimmzug Breit", 7, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Klimmzug Breit", 5, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Pushdown am Kabelzug", 16, 40.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Beinbeuger", 20, 55.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Beinbeuger", 15, 60.F));
         exerciseSetListC.add(new ExerciseSetEntity("Beinstrecker", 18, 20.F));
         exerciseSetListC.add(new ExerciseSetEntity("Beinheben an der Stange", 15, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Beinheben an der Stange", 13, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Beinheben an der Stange", 11, 0.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Butterfly", 15, 35.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Rückenzugmaschine", 17, 50.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Butterfly", 16, 35.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Rückenzugmaschine", 18, 50.F));
         exerciseSetListC.add(new ExerciseSetEntity("Schulterpresse Dual", 18, 30.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Adduktor", 15, 50.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Abduktor", 18, 50.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Adduktor", 17, 50.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Abduktor", 20, 50.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Rückenstrecker", 25, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Bizepsmaschine", 15, 25.F));
         exerciseSetListC.add(new ExerciseSetEntity("Beinbeuger Liegend", 17, 35.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Beinpresse Oben", 15, 98.F));
+        exerciseSetListC.add(new ExerciseSetEntity("Beinpresse Oben", 16, 101.F));
         exerciseSetListC.add(new ExerciseSetEntity("Beinpresse Zehen", 17, 93.F));
-        exerciseSetListC.add(new ExerciseSetEntity("Rückenstrecker", 25, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Crunch Matte", 36, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Rudern", 1000, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Schrägbank", 19, 30.F));
@@ -374,7 +388,6 @@ public abstract class AppDatabase extends RoomDatabase
                         // Insert default info data:
                         insertDefaultExerciseInfo(db);
                         insertDefaultPictures(db);
-
                         // Insert initial workout units:
                         insertInitWorkoutUnits(database);
                     });

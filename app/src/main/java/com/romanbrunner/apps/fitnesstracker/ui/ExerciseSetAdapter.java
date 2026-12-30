@@ -80,6 +80,12 @@ public class ExerciseSetAdapter extends RecyclerView.Adapter<ExerciseSetAdapter.
             binding.exerciseDoneCheckbox.setOnClickListener((View view) -> exerciseSetAdapter.exerciseStatusCb.update());
             binding.exerciseRepeatsField.setOnFocusChangeListener(exerciseSetAdapter.editTextFocusCb::set);
             binding.exerciseWeightField.setOnFocusChangeListener(exerciseSetAdapter.editTextFocusCb::set);
+            binding.exerciseSideField.setOnClickListener((View view) ->
+            {
+                final ExerciseSet exerciseSet = binding.getExerciseSet();
+                exerciseSet.setSide(exerciseSet.getSide().next());
+                binding.invalidateAll();
+            });
             binding.removeExerciseSetButton.setOnClickListener((View view) -> exerciseSetAdapter.exerciseSetsCb.remove(getAdapterPosition()));
             this.binding = binding;
         }
@@ -147,19 +153,16 @@ public class ExerciseSetAdapter extends RecyclerView.Adapter<ExerciseSetAdapter.
                 {
                     return exerciseSets.size();
                 }
-
                 @Override
                 public int getNewListSize()
                 {
                     return newExerciseSets.size();
                 }
-
                 @Override
                 public boolean areItemsTheSame(int oldItemPosition, int newItemPosition)
                 {
                     return exerciseSets.get(oldItemPosition).getId() == newExerciseSets.get(newItemPosition).getId();
                 }
-
                 @Override
                 public boolean areContentsTheSame(int oldItemPosition, int newItemPosition)
                 {

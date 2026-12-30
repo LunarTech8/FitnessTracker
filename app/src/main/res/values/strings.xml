@@ -46,6 +46,12 @@
     <string name="t_removeExerciseSetButton">x</string>
     <string name="t_exerciseRepeatsLabel">Repeats:</string>
     <string name="t_exerciseWeightLabel">Weight:</string>
+    <string name="t_exerciseSideLabel">Side:</string>
+    <string name="t_exerciseSideBoth">Both</string>
+    <string name="t_exerciseSideLeft">Left</string>
+    <string name="t_exerciseSideRight">Right</string>
+    <string name="t_exerciseSideLeftSuffix">L</string>
+    <string name="t_exerciseSideRightSuffix">R</string>
     <string name="t_exerciseIncrement">+</string>
     <string name="t_exerciseRemarksLabel">Remarks:</string>
     <string name="t_moveUpButton">&#8679;</string>

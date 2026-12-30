@@ -1,5 +1,6 @@
 package com.romanbrunner.apps.fitnesstracker.database;
 
+import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Ignore;
@@ -7,6 +8,7 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import com.romanbrunner.apps.fitnesstracker.model.ExerciseSet;
+import com.romanbrunner.apps.fitnesstracker.model.ExerciseSide;
 
 import java.util.Date;
 import java.util.List;
@@ -35,6 +37,7 @@ public class ExerciseSetEntity implements ExerciseSet
     private String exerciseInfoName;
     private int repeats;
     private float weight;
+    @NonNull private ExerciseSide side = ExerciseSide.BOTH;
     private boolean done;
 
     @Override
@@ -65,6 +68,12 @@ public class ExerciseSetEntity implements ExerciseSet
     public float getWeight()
     {
         return weight;
+    }
+
+    @Override
+    public @NonNull ExerciseSide getSide()
+    {
+        return side;
     }
 
     @Override
@@ -104,6 +113,12 @@ public class ExerciseSetEntity implements ExerciseSet
     }
 
     @Override
+    public void setSide(@NonNull ExerciseSide side)
+    {
+        this.side = side;
+    }
+
+    @Override
     public void setDone(boolean done)
     {
         this.done = done;
@@ -111,23 +126,29 @@ public class ExerciseSetEntity implements ExerciseSet
 
     ExerciseSetEntity() {}
     @Ignore
-    public ExerciseSetEntity(Long workoutUnitId, String exerciseInfoName, int repeats, float weight)
+    public ExerciseSetEntity(Long workoutUnitId, String exerciseInfoName, int repeats, float weight, @NonNull ExerciseSide side)
     {
         this.workoutUnitId = workoutUnitId;
         this.exerciseInfoName = exerciseInfoName;
         this.repeats = repeats;
         this.weight = weight;
+        this.side = side;
         done = false;
+    }
+    @Ignore
+    public ExerciseSetEntity(String exerciseInfoName, int repeats, float weight, @NonNull ExerciseSide side)
+    {
+        this(null, exerciseInfoName, repeats, weight, side);
     }
     @Ignore
     public ExerciseSetEntity(String exerciseInfoName, int repeats, float weight)
     {
-        this(null, exerciseInfoName, repeats, weight);
+        this(exerciseInfoName, repeats, weight, ExerciseSide.BOTH);
     }
     @Ignore
     public ExerciseSetEntity(ExerciseSet exerciseSet, Long workoutUnitId)
     {
-        this(workoutUnitId, exerciseSet.getExerciseInfoName(), exerciseSet.getRepeats(), exerciseSet.getWeight());
+        this(workoutUnitId, exerciseSet.getExerciseInfoName(), exerciseSet.getRepeats(), exerciseSet.getWeight(), exerciseSet.getSide());
     }
 
     public static boolean isContentTheSame(ExerciseSet exerciseSetA, ExerciseSet exerciseSetB)
@@ -135,6 +156,7 @@ public class ExerciseSetEntity implements ExerciseSet
         return exerciseSetA.getId() == exerciseSetB.getId()
             && exerciseSetA.isDone() == exerciseSetB.isDone()
             && exerciseSetA.getRepeats() == exerciseSetB.getRepeats()
+            && exerciseSetA.getSide() == exerciseSetB.getSide()
             && Float.compare(exerciseSetA.getWeight(), exerciseSetB.getWeight()) == 0
             && Objects.equals(exerciseSetA.getWorkoutUnitId(), exerciseSetB.getWorkoutUnitId())
             && Objects.equals(exerciseSetA.getExerciseInfoName(), exerciseSetB.getExerciseInfoName());

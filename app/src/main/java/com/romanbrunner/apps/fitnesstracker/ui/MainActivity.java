@@ -42,6 +42,7 @@ import com.romanbrunner.apps.fitnesstracker.database.ExerciseInfoEntity;
 import com.romanbrunner.apps.fitnesstracker.database.ExerciseSetEntity;
 import com.romanbrunner.apps.fitnesstracker.database.WorkoutUnitEntity;
 import com.romanbrunner.apps.fitnesstracker.databinding.WorkoutScreenBinding;
+import com.romanbrunner.apps.fitnesstracker.model.ExerciseSide;
 import com.romanbrunner.apps.fitnesstracker.viewmodels.MainViewModel;
 
 import java.io.File;
@@ -478,7 +479,7 @@ public class MainActivity extends AppCompatActivity
         newExerciseInfoList.add(newExerciseInfo);
         viewModel.storeExerciseInfo(Collections.singletonList(newExerciseInfo));
         final List<ExerciseSetEntity> newExerciseSetsList = adapter.getExerciseSets();
-        newExerciseSetsList.add(new ExerciseSetEntity(Objects.requireNonNull(viewModel.getCurrentWorkoutUnit().getValue()).getId(), newExerciseName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, NEW_EXERCISE_WEIGHT));
+        newExerciseSetsList.add(new ExerciseSetEntity(Objects.requireNonNull(viewModel.getCurrentWorkoutUnit().getValue()).getId(), newExerciseName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, NEW_EXERCISE_WEIGHT, ExerciseSide.BOTH));
         // Add new exercise to workout unit and exercise adapter:
         final WorkoutUnitEntity workoutUnit = (WorkoutUnitEntity)binding.getWorkoutUnit();
         workoutUnit.setExerciseNames(WorkoutUnitEntity.exerciseSets2exerciseNames(newExerciseSetsList));
@@ -510,13 +511,13 @@ public class MainActivity extends AppCompatActivity
                 // Clone template sets with current workout date (or create default if no templates exist):
                 if (templateSets.isEmpty())
                 {
-                    newExerciseSetsList.add(new ExerciseSetEntity(currentWorkoutUnitId, exerciseInfoName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, NEW_EXERCISE_WEIGHT));
+                    newExerciseSetsList.add(new ExerciseSetEntity(currentWorkoutUnitId, exerciseInfoName, ExerciseSetAdapter.WEIGHTED_EXERCISE_REPEATS_MIN, NEW_EXERCISE_WEIGHT, ExerciseSide.BOTH));
                 }
                 else
                 {
                     for (ExerciseSetEntity set : templateSets)
                     {
-                        newExerciseSetsList.add(new ExerciseSetEntity(currentWorkoutUnitId, exerciseInfoName, set.getRepeats(), set.getWeight()));
+                        newExerciseSetsList.add(new ExerciseSetEntity(currentWorkoutUnitId, exerciseInfoName, set.getRepeats(), set.getWeight(), set.getSide()));
                     }
                 }
                 // Add exercise to workout unit and exercise adapter:

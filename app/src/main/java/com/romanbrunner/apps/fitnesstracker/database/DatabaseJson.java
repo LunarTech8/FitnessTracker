@@ -3,6 +3,8 @@ package com.romanbrunner.apps.fitnesstracker.database;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.romanbrunner.apps.fitnesstracker.model.ExerciseSide;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -38,6 +40,7 @@ public class DatabaseJson
     private static final String KEY_EXERCISE_INFO_NAME = "exerciseInfoName";
     private static final String KEY_REPEATS = "repeats";
     private static final String KEY_WEIGHT = "weight";
+    private static final String KEY_SIDE = "side";
     private static final String KEY_DONE = "done";
 
 
@@ -97,6 +100,7 @@ public class DatabaseJson
             .put(KEY_EXERCISE_INFO_NAME, exerciseSet.getExerciseInfoName())
             .put(KEY_REPEATS, exerciseSet.getRepeats())
             .put(KEY_WEIGHT, exerciseSet.getWeight())
+            .put(KEY_SIDE, exerciseSet.getSide().name())
             .put(KEY_DONE, exerciseSet.isDone());
     }
 
@@ -124,7 +128,7 @@ public class DatabaseJson
 
     private static ExerciseSetEntity json2ExerciseSet(@NonNull JSONObject json) throws JSONException
     {
-        final ExerciseSetEntity exerciseSet = new ExerciseSetEntity(getNullableLong(json, KEY_WORKOUT_UNIT_ID), getNullableString(json, KEY_EXERCISE_INFO_NAME), json.getInt(KEY_REPEATS), (float)json.getDouble(KEY_WEIGHT));
+        final ExerciseSetEntity exerciseSet = new ExerciseSetEntity(getNullableLong(json, KEY_WORKOUT_UNIT_ID), getNullableString(json, KEY_EXERCISE_INFO_NAME), json.getInt(KEY_REPEATS), (float)json.getDouble(KEY_WEIGHT), ExerciseSide.valueOf(json.getString(KEY_SIDE)));
         exerciseSet.setId(json.getInt(KEY_ID));
         exerciseSet.setDone(json.getBoolean(KEY_DONE));
         return exerciseSet;

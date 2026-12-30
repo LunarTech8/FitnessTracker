@@ -356,7 +356,7 @@ public class DataRepository
                     List<ExerciseSetEntity> templates = new ArrayList<>();
                     for (ExerciseSetEntity set : entry.getValue())
                     {
-                        templates.add(new ExerciseSetEntity(null, entry.getKey(), set.getRepeats(), set.getWeight()));
+                        templates.add(new ExerciseSetEntity(null, entry.getKey(), set.getRepeats(), set.getWeight(), set.getSide()));
                     }
                     database.exerciseSetDao().replaceTemplateByExerciseInfoName(entry.getKey(), templates);
                 }

@@ -113,6 +113,7 @@ public class MainViewModel extends AndroidViewModel
             Log.i("printExerciseSetsData", "ExerciseInfoName: " + exercise.getExerciseInfoName() + ", ");
             Log.i("printExerciseSetsData", "Repeats: " + exercise.getRepeats() + ", ");
             Log.i("printExerciseSetsData", "Weight: " + exercise.getWeight() + ", ");
+            Log.i("printExerciseSetsData", "Side: " + exercise.getSide() + ", ");
             Log.i("printExerciseSetsData", "Done: " + exercise.isDone() + "\n");
         }
     }

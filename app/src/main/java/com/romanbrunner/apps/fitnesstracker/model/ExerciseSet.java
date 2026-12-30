@@ -8,6 +8,7 @@ public interface ExerciseSet
     String getExerciseInfoName();
     int getRepeats();
     float getWeight();
+    ExerciseSide getSide();
     boolean isDone();
 
     void setId(int id);
@@ -15,5 +16,6 @@ public interface ExerciseSet
     void setExerciseInfoName(String exerciseInfoName);
     void setRepeats(int repeats);
     void setWeight(float weight);
+    void setSide(ExerciseSide side);
     void setDone(boolean done);
 }

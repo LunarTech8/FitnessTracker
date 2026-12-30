@@ -5,6 +5,7 @@
     >
 
     <data>
+        <import type="com.romanbrunner.apps.fitnesstracker.model.ExerciseSide" />
         <import type="com.romanbrunner.apps.fitnesstracker.ui.BindingAdapters" />
         <variable name="isEditModeActive" type="boolean" />
         <variable name="isWeightUnitLbs" type="boolean" />
@@ -88,7 +89,7 @@
                     android:id="@+id/exerciseRepeatsLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/item_margin_large"
+                    android:layout_marginStart="@{isEditModeActive ? @dimen/item_margin_small : @dimen/item_margin_large, default=@dimen/item_margin_large}"
                     android:text="@string/t_exerciseRepeatsLabel"
                     android:textSize="@dimen/comment_text_size"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -108,6 +109,51 @@
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/exerciseRepeatsLabel"
                     app:layout_constraintTop_toTopOf="parent"
+                    />
+
+                <TextView
+                    android:id="@+id/exerciseSideSuffix"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@{exerciseSet.side == ExerciseSide.LEFT ? @string/t_exerciseSideLeftSuffix : @string/t_exerciseSideRightSuffix}"
+                    android:textSize="@dimen/comment_text_size"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toEndOf="@+id/exerciseRepeatsField"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:visibleGone="@{!isEditModeActive &amp;&amp; exerciseSet.side != ExerciseSide.BOTH}"
+                    />
+
+                <TextView
+                    android:id="@+id/exerciseSideLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/item_margin_small"
+                    android:text="@string/t_exerciseSideLabel"
+                    android:textSize="@dimen/comment_text_size"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toEndOf="@+id/exerciseRepeatsField"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:visibleGone="@{isEditModeActive}"
+                    />
+
+                <EditText
+                    android:id="@+id/exerciseSideField"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/item_margin_small"
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:importantForAutofill="no"
+                    android:inputType="none"
+                    android:singleLine="true"
+                    android:text="@{exerciseSet.side == ExerciseSide.LEFT ? @string/t_exerciseSideLeft : exerciseSet.side == ExerciseSide.RIGHT ? @string/t_exerciseSideRight : @string/t_exerciseSideBoth}"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/removeExerciseSetButton"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintStart_toEndOf="@+id/exerciseSideLabel"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:visibleGone="@{isEditModeActive}"
                     />
 
                 <Button
