@@ -20,15 +20,6 @@ Work status:
 // Worklog:
 // -------------
 
->>>- Implement a solution for left/right only exercises
-    - Add a both/left/right side enum for exercises
-    - In edit mode have a "Side:" label followed by a clickable text field (uneditable)
-        - When clicked it shall switch through "Both", "Left", "Right"
-    - In non-edit mode only show the side enum as (uneditable) suffix to the repeats field
-        - Both no suffix, left with " L", right with " R"
->>>- Update workout default data to current phone values
-- Add in pics for All-Inclusive-Fitness exercises
-- Update workout for PrehabLab with new pdf
 - Release new version of the app
 
 

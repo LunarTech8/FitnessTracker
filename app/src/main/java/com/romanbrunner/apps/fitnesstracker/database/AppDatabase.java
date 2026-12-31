@@ -213,6 +213,10 @@ public abstract class AppDatabase extends RoomDatabase
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Copenhagen adductor', '8', 'Block III - Funktion; Pause: 20 sec | Start: Ellenbogen steht unter Schulter; oberes Bein liegt einschließlich dem Knie auf der Bank auf; Hüfte ist gestreckt; unteres Bein ist möglichst gestreckt | Ausführung: Gleichzeitiges absenken des unteren Beins und der Hüfte bis Kontakt von Fuß und Boden; Rückkehr in Startposition | Fokus: Kontrolliertes/ langsames Absenken; Rumpfkontrolle')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinpresse einbeinig', '9', 'Block IV - Gym; Pause: 20 sec | Start: Über den Hebel unterhalb des Sitzes die Sitzposition passend einstellen | Ausführung: Kontrolliertes Strecken der Knie. Langsames zurückführen des Gewichts | Hinweise: Diese Übung kann ggf. auch 1 Beinig durchgeführt werden.')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Beinstrecker einbeinig', '10', 'Block IV - Gym; Pause: 20 sec | Start: Über den Hebel links hinter dem Sitz die passende Sitzposition einstellen | Ausführung: Kontrolliertes Strecken der Knie bis in die volle Streckung. Aktives Bremsen auf dem Rückweg der Bewegung.')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Wall Sit', '3', 'Block II - Aktivierung; Pause: 20 sec; Repeats in Sekunden | Start: der Rücken lehnt an der Wand; die Oberschenkel sind parallel zur Unterlage; Unterschenkel sind senkrecht; die Füße zeigen nach vorne | Ausführung: die Position halten | Fokus: nicht mit den Armen abstützen')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Wall Drill (Triple Extension)', '5', 'Block II - Aktivierung; Pause: 20 sec | Start: Einbeinstand in leichter Schräglage, Hände stützen an einer Wand, Oberkörper und Standbein bilden eine Linie mit voller Knie- und Hüftstreckung, Knie des Spielbeins ist zur Brust gezogen | Ausführung: Im Standbein Ferse heben und senken, dabei Ausgangsstellung verteidigen, Gesäß und Bauch anspannen')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Step Up with Knee Drive', '8', 'Block III - Funktion; Pause: 20 sec | Ausführung: von hinten auf die Box steigen; Knie- und Hüftgelenk des Standbeins vollständig strecken; das Knie des anderen Beines soweit hochziehen wie Becken und Lendenwirbelsäule in einer neutralen Position kontrolliert werden können | Fokus: beim Aufsteigen vor allem über das vordere Bein hochdrücken - wenig Abdrücken über das hintere Bein')");
+        database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Single Leg Heel Raises', '9', 'Block III - Funktion; Pause: 20 sec | Ausführung: die Ferse über das volle Bewegungsausmaß abheben und absenken; den Vorfuß gleichmäßig belasten: nicht auf den Fuß-Außenrand kippen; Körper senkrecht nach oben - nicht nach vorne schieben; mit den Händen nur für die Balance leicht abstützen')");
         // All-Inclusive-Fitness:
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Fahrrad', '', 'Seat: 7.5; Resistance: 10; >29 km/h; Repeats in minutes')");
         database.execSQL("INSERT OR IGNORE INTO `exerciseInfo` (`name`, `token`, `remarks`) VALUES('Cross Walker', '', 'Resistance: 10; >7.2 miles/h; Repeats in minutes')");
@@ -302,7 +306,7 @@ public abstract class AppDatabase extends RoomDatabase
         exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.LEFT));
         exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.RIGHT));
         exerciseSetListB.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.LEFT));
-        insertInitWorkoutUnit(database, "PrehabLab", "TP Knie", "Ziel: Funktionsverbesserung UEX; Dauer: 30 Minuten; Frequenz: 3-4x pro Woche", exerciseSetListB);
+        insertInitWorkoutUnit(database, "PrehabLab", "TP Knie 1", "Ziel: Funktionsverbesserung UEX; Dauer: 30 Minuten; Frequenz: 3-4x pro Woche", exerciseSetListB);
         final List<ExerciseSetEntity> exerciseSetListC = new ArrayList<>(25);
         exerciseSetListC.add(new ExerciseSetEntity("Fahrrad", 5, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Cross Walker", 5, 0.F));
@@ -329,6 +333,48 @@ public abstract class AppDatabase extends RoomDatabase
         exerciseSetListC.add(new ExerciseSetEntity("Rudern", 1000, 0.F));
         exerciseSetListC.add(new ExerciseSetEntity("Schrägbank", 19, 30.F));
         insertInitWorkoutUnit(database, "All-Inclusive-Fitness", "HIT full-body", "High intensity training full-body", exerciseSetListC);
+        final List<ExerciseSetEntity> exerciseSetListD = new ArrayList<>(40);
+        exerciseSetListD.add(new ExerciseSetEntity("Mobilisation Hüftrotation", 20, 0.F));
+        exerciseSetListD.add(new ExerciseSetEntity("Mobilisation Hüftrotation", 20, 0.F));
+        exerciseSetListD.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Stretching Hamstrings", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Wall Sit", 60, 0.F));
+        exerciseSetListD.add(new ExerciseSetEntity("Wall Sit", 60, 0.F));
+        exerciseSetListD.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Standing Hip Abduction", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Wall Drill (Triple Extension)", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Wall Drill (Triple Extension)", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Wall Drill (Triple Extension)", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Wall Drill (Triple Extension)", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Split Squat", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Hip Thrust unilateral", 12, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Step Up with Knee Drive", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Step Up with Knee Drive", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Step Up with Knee Drive", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Step Up with Knee Drive", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Single Leg Heel Raises", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Single Leg Heel Raises", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Single Leg Heel Raises", 10, 0.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Single Leg Heel Raises", 10, 0.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinpresse einbeinig", 10, 29.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.LEFT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.RIGHT));
+        exerciseSetListD.add(new ExerciseSetEntity("Beinstrecker einbeinig", 10, 5.F, ExerciseSide.LEFT));
+        insertInitWorkoutUnit(database, "PrehabLab", "TP Knie 2", "Ziel: Funktionsverbesserung UEX; Dauer: 30 Minuten; Frequenz: 3-4x pro Woche", exerciseSetListD);
     }
 
     private static void insertInitWorkoutUnit(final AppDatabase database, String studio, String name, String description, List<ExerciseSetEntity> exerciseSets)
@@ -344,6 +390,7 @@ public abstract class AppDatabase extends RoomDatabase
 
     private static void insertDefaultPictures(@NonNull SupportSQLiteDatabase database)
     {
+        // PrehabLab:
         database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_01_1.jpg;tp_knie_01_2.jpg;tp_knie_01_3.jpg", "Mobilisation Hüftrotation"});
         database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_02_1.jpg;tp_knie_02_2.jpg", "Stretching Hamstrings"});
         database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_03_1.jpg;tp_knie_03_2.jpg", "Terminal Knee Extension"});
@@ -354,6 +401,25 @@ public abstract class AppDatabase extends RoomDatabase
         database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_08_1.jpg;tp_knie_08_2.jpg", "Copenhagen adductor"});
         database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_09_1.jpg;tp_knie_09_2.jpg", "Beinpresse einbeinig"});
         database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_10_1.jpg;tp_knie_10_2.jpg", "Beinstrecker einbeinig"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_11_1.jpg", "Wall Sit"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_12_1.jpg;tp_knie_12_2.jpg", "Wall Drill (Triple Extension)"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_13_1.jpg;tp_knie_13_2.jpg", "Step Up with Knee Drive"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"tp_knie_14_1.jpg;tp_knie_14_2.jpg", "Single Leg Heel Raises"});
+        // All-Inclusive-Fitness:
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_fahrrad.jpg", "Fahrrad"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_cross_walker.jpg", "Cross Walker"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_pushdown_am_kabelzug.jpg", "Pushdown am Kabelzug"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_beinbeuger.jpg", "Beinbeuger"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_beinstrecker.jpg", "Beinstrecker"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_butterfly.jpg", "Butterfly"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_rueckenzugmaschine.jpg", "Rückenzugmaschine"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_adduktor_abduktor.jpg", "Adduktor"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_adduktor_abduktor.jpg", "Abduktor"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_rueckenstrecker.jpg", "Rückenstrecker"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_beinbeuger_liegend.jpg", "Beinbeuger Liegend"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_beinpresse.jpg", "Beinpresse Oben"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_beinpresse.jpg", "Beinpresse Zehen"});
+        database.execSQL("UPDATE `exerciseInfo` SET `pictures` = ? WHERE `name` = ?", new Object[]{"all_inclusive_schraegbank.jpg", "Schrägbank"});
     }
 
 
